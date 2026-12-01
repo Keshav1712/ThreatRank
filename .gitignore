@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.env
+*.log
+
+# Large / reproducible artefacts (rebuild with scripts/build_dataset.py)
+data/raw/
+data/interim/
+data/processed/*
+# Keep the processed dataset: the deployed dashboard needs it for Rank/overview.
+!data/processed/cve_dataset.parquet
+
+# Keep data/scores tracked: the scheduled job commits it and the dashboard reads it.
+# Live-pipeline caches are re-downloadable; state.json is tracked.
+data/live/epss_*.csv.gz
+data/live/nvdcve-*.json.gz
+data/live/kev.json
+data/live/cveorg_delta.json
+data/live/raw/

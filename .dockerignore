@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.git/
+.github/
+docs/
+tests/
+data/raw/
+data/interim/
+data/live/epss_*.csv.gz
+data/live/nvdcve-*.json.gz
+data/live/kev.json
+data/live/cveorg_delta.json
+reports/*.png
+*.log
+.env

@@ -1,0 +1,9 @@
+{
+  "red": 0.05994907964281084,
+  "amber": 0.011548538611098369,
+  "targets": {
+    "red": 0.8,
+    "amber": 0.5
+  },
+  "method": "quantile_fallback"
+}

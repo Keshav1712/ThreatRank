@@ -1,0 +1,9 @@
+{
+  "rows": 236913,
+  "duplicate_rows": 11910,
+  "duplicate_groups": 4857,
+  "rows_in_duplicate_groups": 16767,
+  "positives_in_duplicate_rows": 60,
+  "groups_with_identical_cpe": 4437,
+  "groups_published_same_day": 3400
+}

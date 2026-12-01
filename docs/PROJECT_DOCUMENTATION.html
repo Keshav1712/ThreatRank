@@ -1,0 +1,2234 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Exploit Prediction &amp; Patch Prioritization - Project Documentation</title>
+<style>
+@page { size: A4; margin: 16mm 14mm 16mm 14mm; }
+* { box-sizing: border-box; }
+body {
+  font-family: "Segoe UI", "Calibri", Arial, sans-serif;
+  font-size: 10.4pt; line-height: 1.45; color: #1b1b1b;
+  max-width: 100%; margin: 0;
+}
+h1 {
+  font-size: 21pt; color: #0f3557; border-bottom: 3px solid #0f3557;
+  padding-bottom: 6px; margin: 0 0 10px 0; break-before: page;
+}
+h1:first-of-type { break-before: auto; }
+h2 {
+  font-size: 14.5pt; color: #174d75; margin-top: 20px;
+  border-bottom: 1px solid #d5e2ee; padding-bottom: 4px;
+  break-after: avoid;
+}
+h3 { font-size: 12pt; color: #1f5c86; margin-top: 14px; break-after: avoid; }
+p { margin: 6px 0; }
+strong { color: #102a43; }
+a { color: #0b5394; text-decoration: none; }
+code {
+  font-family: Consolas, "Courier New", monospace; font-size: 9pt;
+  background: #f1f4f7; padding: 1px 4px; border-radius: 3px;
+}
+pre {
+  background: #f6f8fa; border: 1px solid #dde3ea; border-radius: 5px;
+  padding: 8px 10px; font-size: 8.7pt; line-height: 1.35;
+  white-space: pre-wrap; break-inside: avoid;
+}
+pre code { background: none; padding: 0; }
+table {
+  width: 100%; border-collapse: collapse; margin: 8px 0 12px 0;
+  font-size: 8.9pt; break-inside: auto;
+}
+th, td { border: 1px solid #c9d4df; padding: 3.5px 6px; text-align: left; vertical-align: top; }
+thead th { background: #e8f0f7; color: #0f3557; }
+tr { break-inside: avoid; }
+tbody tr:nth-child(even) { background: #f8fafc; }
+blockquote {
+  margin: 8px 0; padding: 6px 12px; border-left: 4px solid #9bb7cf;
+  background: #f3f7fb; color: #243b53;
+}
+ul, ol { margin: 5px 0 5px 22px; padding: 0; }
+li { margin: 2px 0; }
+hr { border: none; border-top: 1px solid #d5e2ee; margin: 16px 0; }
+.toc {
+  background: #f6f9fc; border: 1px solid #d5e2ee; border-radius: 5px;
+  padding: 8px 14px; font-size: 9.3pt; break-after: page;
+}
+.toc ul { list-style: none; margin: 0; padding-left: 14px; }
+.toc > ul { padding-left: 0; }
+.toc a { color: #174d75; }
+.doc-meta {
+  background: #0f3557; color: #ffffff; padding: 18px 20px;
+  border-radius: 6px; margin-bottom: 14px;
+}
+.doc-meta h1 { color: #ffffff; border: none; margin: 0; font-size: 24pt; }
+.doc-meta p { color: #dbe9f5; margin: 3px 0; }
+</style></head>
+<body><h1 id="exploit-prediction-patch-prioritization">Exploit Prediction &amp; Patch Prioritization</h1>
+<h2 id="complete-project-documentation">Complete Project Documentation</h2>
+<p><strong>Version:</strong> 1.0<br />
+<strong>Document date:</strong> 2026-12-02<br />
+<strong>Dataset snapshot:</strong> 2026-11-30<br />
+<strong>Author:</strong> Project team<br />
+<strong>Status:</strong> Trained, evaluated, locally runnable; cloud deployment pending</p>
+<hr />
+<div class="toc">
+<ul>
+<li><a href="#exploit-prediction-patch-prioritization">Exploit Prediction &amp; Patch Prioritization</a><ul>
+<li><a href="#complete-project-documentation">Complete Project Documentation</a></li>
+<li><a href="#1-executive-summary">1. Executive Summary</a><ul>
+<li><a href="#headline-results-test-window-2025-05-04-to-2026-05-04">Headline results (test window 2025-05-04 to 2026-05-04)</a></li>
+</ul>
+</li>
+<li><a href="#2-problem-statement">2. Problem Statement</a></li>
+<li><a href="#3-research-questions">3. Research Questions</a></li>
+<li><a href="#4-data-sources">4. Data Sources</a><ul>
+<li><a href="#snapshot-inventory-2026-11-30">Snapshot inventory (2026-11-30)</a></li>
+</ul>
+</li>
+<li><a href="#5-label-definition">5. Label Definition</a><ul>
+<li><a href="#why-fixed-horizon">Why fixed horizon</a></li>
+<li><a href="#why-the-30-day-observation-buffer">Why the 30-day observation buffer</a></li>
+<li><a href="#label-counts-by-horizon">Label counts by horizon</a></li>
+<li><a href="#kev-reporting-lag-measured">KEV reporting lag (measured)</a></li>
+</ul>
+</li>
+<li><a href="#6-cohort-and-temporal-split">6. Cohort and Temporal Split</a><ul>
+<li><a href="#cohort-rules">Cohort rules</a></li>
+<li><a href="#split-design">Split design</a></li>
+<li><a href="#why-embargoes">Why embargoes</a></li>
+</ul>
+</li>
+<li><a href="#7-feature-engineering">7. Feature Engineering</a><ul>
+<li><a href="#explicitly-excluded-leakage">Explicitly excluded (leakage)</a></li>
+<li><a href="#preprocessing-discipline">Preprocessing discipline</a></li>
+</ul>
+</li>
+<li><a href="#8-model">8. Model</a><ul>
+<li><a href="#final-hyperparameters">Final hyperparameters</a></li>
+<li><a href="#why-small-trees-and-no-class-weighting">Why small trees and no class weighting</a></li>
+<li><a href="#hyperparameter-search-summary">Hyperparameter search summary</a></li>
+<li><a href="#caveat-test-numbers-were-observed-during-tuning">Caveat: test numbers were observed during tuning</a></li>
+</ul>
+</li>
+<li><a href="#9-calibration">9. Calibration</a></li>
+<li><a href="#10-explainability">10. Explainability</a></li>
+<li><a href="#11-evaluation-methodology">11. Evaluation Methodology</a><ul>
+<li><a href="#primary-metric-pr-auc">Primary metric: PR-AUC</a></li>
+<li><a href="#secondary-metrics">Secondary metrics</a></li>
+<li><a href="#baselines">Baselines</a></li>
+<li><a href="#ablations-and-slices">Ablations and slices</a></li>
+</ul>
+</li>
+<li><a href="#12-results">12. Results</a><ul>
+<li><a href="#121-headline-test-window">12.1 Headline (test window)</a></li>
+<li><a href="#122-model-vs-baselines">12.2 Model vs baselines</a></li>
+<li><a href="#123-precision-and-recall-at-k">12.3 Precision and recall at k</a></li>
+<li><a href="#124-calibration-comparison">12.4 Calibration comparison</a></li>
+<li><a href="#125-leakage-ablation">12.5 Leakage ablation</a></li>
+<li><a href="#126-bias-slices-top-by-positives">12.6 Bias slices (top by positives)</a></li>
+<li><a href="#127-decision-bands">12.7 Decision bands</a></li>
+</ul>
+</li>
+<li><a href="#13-data-quality-findings">13. Data Quality Findings</a><ul>
+<li><a href="#131-kev-reporting-lag">13.1 KEV reporting lag</a></li>
+<li><a href="#132-nvd-enrichment-backlog">13.2 NVD enrichment backlog</a></li>
+<li><a href="#133-near-duplicate-audit">13.3 Near-duplicate audit</a></li>
+</ul>
+</li>
+<li><a href="#14-known-limitations">14. Known Limitations</a></li>
+<li><a href="#15-system-architecture">15. System Architecture</a><ul>
+<li><a href="#shared-inference-path">Shared inference path</a></li>
+</ul>
+</li>
+<li><a href="#16-repository-layout">16. Repository Layout</a></li>
+<li><a href="#17-api-reference">17. API Reference</a></li>
+<li><a href="#18-dashboard-guide">18. Dashboard Guide</a></li>
+<li><a href="#19-live-pipeline-ingestion-ledger-reconciliation">19. Live Pipeline: Ingestion, Ledger, Reconciliation</a><ul>
+<li><a href="#191-sources-and-roles">19.1 Sources and roles</a></li>
+<li><a href="#192-flow">19.2 Flow</a></li>
+<li><a href="#193-prospective-integrity">19.3 Prospective integrity</a></li>
+<li><a href="#194-reconciliation">19.4 Reconciliation</a></li>
+<li><a href="#195-schedules">19.5 Schedules</a></li>
+<li><a href="#196-commands">19.6 Commands</a></li>
+<li><a href="#197-failure-handling">19.7 Failure handling</a></li>
+<li><a href="#198-what-the-live-pipeline-does-not-do">19.8 What the live pipeline does not do</a></li>
+</ul>
+</li>
+<li><a href="#20-reproducibility">20. Reproducibility</a><ul>
+<li><a href="#quickstart">Quickstart</a></li>
+</ul>
+</li>
+<li><a href="#21-testing">21. Testing</a></li>
+<li><a href="#22-hardware-and-performance">22. Hardware and Performance</a></li>
+<li><a href="#23-deployment">23. Deployment</a></li>
+<li><a href="#24-roadmap">24. Roadmap</a></li>
+<li><a href="#25-interview-defense">25. Interview Defense</a><ul>
+<li><a href="#q-epss-already-predicts-exploitation-why-use-your-model">Q: EPSS already predicts exploitation. Why use your model?</a></li>
+<li><a href="#q-isnt-this-just-cvss-with-extra-steps">Q: Isn't this just CVSS with extra steps?</a></li>
+<li><a href="#q-how-do-you-know-you-didnt-leak-the-answer">Q: How do you know you didn't leak the answer?</a></li>
+<li><a href="#q-why-not-a-random-traintest-split">Q: Why not a random train/test split?</a></li>
+<li><a href="#q-why-180-days">Q: Why 180 days?</a></li>
+<li><a href="#q-why-keep-near-duplicate-cves">Q: Why keep near-duplicate CVEs?</a></li>
+<li><a href="#q-what-is-the-biggest-weakness">Q: What is the biggest weakness?</a></li>
+</ul>
+</li>
+<li><a href="#26-glossary">26. Glossary</a></li>
+<li><a href="#27-appendix-a-configuration-constants">27. Appendix A: Configuration Constants</a></li>
+<li><a href="#28-appendix-b-artifact-inventory">28. Appendix B: Artifact Inventory</a></li>
+<li><a href="#29-appendix-c-documentation-changelog">29. Appendix C: Documentation Changelog</a></li>
+</ul>
+</li>
+</ul>
+</div>
+<hr />
+<h2 id="1-executive-summary">1. Executive Summary</h2>
+<p>This project predicts whether a newly published CVE will be added to the
+<strong>CISA Known Exploited Vulnerabilities (KEV)</strong> catalog within <strong>180 days</strong> of its
+NVD publication date. The output is a calibrated, ranked worklist with per-CVE
+explanations, delivered through a Streamlit dashboard and a FastAPI service.</p>
+<p>The core question is deliberately narrow and dated:</p>
+<blockquote>
+<p>Given only what is knowable on the day a CVE is published, what is the
+probability it is added to CISA KEV within 180 days?</p>
+</blockquote>
+<p>The project is built as an <em>honest ML system</em>, not a leaderboard entry. Its main
+contributions are the label design, leakage controls, temporal validation,
+calibration, and the explicit reporting of negative results.</p>
+<p>It is also a complete operational loop: a scheduled live pipeline ingests new
+CVEs from the NVD API (with the NVD recent feed and CVE.org's delta feed as
+fallbacks/discovery paths),
+captures EPSS at prediction time, appends first predictions to an immutable
+ledger, and later reconciles them against CISA KEV. Pending outcomes are never
+silently counted as negatives.</p>
+<h3 id="headline-results-test-window-2025-05-04-to-2026-05-04">Headline results (test window 2025-05-04 to 2026-05-04)</h3>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Test rows</td>
+<td>51,279</td>
+</tr>
+<tr>
+<td>Test positives</td>
+<td>168 (0.33% base rate)</td>
+</tr>
+<tr>
+<td><strong>PR-AUC</strong></td>
+<td><strong>0.1070</strong> (95% CI 0.0705–0.1554)</td>
+</tr>
+<tr>
+<td>ROC-AUC (footnote only)</td>
+<td>0.9107</td>
+</tr>
+<tr>
+<td>Brier score</td>
+<td>0.0031</td>
+</tr>
+<tr>
+<td>Expected Calibration Error</td>
+<td>0.0007</td>
+</tr>
+<tr>
+<td>Precision@100</td>
+<td>0.26 (26 of top 100 are positives)</td>
+</tr>
+<tr>
+<td>Red-band precision</td>
+<td>0.0798 (56 TP, 646 FP at threshold 0.0599)</td>
+</tr>
+<tr>
+<td>EPSS at test cutoff</td>
+<td><strong>0.2570</strong> (stronger than this model)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The model does not beat EPSS.</strong> That result is reported openly and is one of
+the project's most important findings.</p>
+<hr />
+<h2 id="2-problem-statement">2. Problem Statement</h2>
+<p>CVSS answers "how bad could this bug be?" It does not answer "will anyone
+actually exploit it?" Security teams cannot patch everything immediately, so
+they need a ranked, defensible list of what to fix first.</p>
+<p>Naive versions of this project fail in four predictable ways:</p>
+<table>
+<thead>
+<tr>
+<th>Trap</th>
+<th>Naive approach</th>
+<th>This project</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Censoring</td>
+<td>Label = "in KEV today". Old CVEs look risky because they had years to be caught.</td>
+<td>Fixed 180-day horizon from publication. Every CVE judged over the same window.</td>
+</tr>
+<tr>
+<td>Left-truncation</td>
+<td>Train on all history. KEV only starts Nov 2021, so pre-2022 negatives are fake.</td>
+<td>Cohort starts 2022-01-01.</td>
+</tr>
+<tr>
+<td>Target leakage</td>
+<td>Use reference counts or exploit links as features. Those exist <em>because</em> exploitation happened.</td>
+<td>Reference/exploit-link features excluded from production; an ablation measures the inflation.</td>
+</tr>
+<tr>
+<td>Unfair baseline</td>
+<td>Compare against today's EPSS.</td>
+<td>EPSS baseline uses an archived snapshot dated at the test cutoff.</td>
+</tr>
+</tbody>
+</table>
+<p>Also excluded by design: any age / days-since-publication feature, any
+KEV-derived feature, and any feature that only exists after exploitation is
+known.</p>
+<hr />
+<h2 id="3-research-questions">3. Research Questions</h2>
+<ol>
+<li>Can a model trained on CVEs published through 2024 rank CVEs published in
+   2025–2026 by their probability of KEV entry within 180 days?</li>
+<li>How much does performance inflate if leaky reference/exploit-link features
+   are admitted?</li>
+<li>Does the model add value over EPSS on identical rows and an identical cutoff?</li>
+<li>How does performance vary by vendor and weakness type, and how much does the
+   model rely on vendor fame?</li>
+<li>What data-quality problems (KEV lag, NVD enrichment backlog, near-duplicates)
+   affect the result, and how are they handled?</li>
+</ol>
+<hr />
+<h2 id="4-data-sources">4. Data Sources</h2>
+<p>All sources are free and public.</p>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Use</th>
+<th>URL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NVD CVE JSON 2.0 yearly feeds</td>
+<td>Features: CVSS, CWE, CPE, description</td>
+<td><code>https://nvd.nist.gov/feeds/json/cve/2.0/</code></td>
+</tr>
+<tr>
+<td>CISA KEV</td>
+<td>Labels</td>
+<td><code>https://www.cisa.gov/.../known_exploited_vulnerabilities.json</code></td>
+</tr>
+<tr>
+<td>EPSS</td>
+<td>Baseline only</td>
+<td><code>https://epss.cyentia.com/epss_scores-YYYY-MM-DD.csv.gz</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="snapshot-inventory-2026-11-30">Snapshot inventory (2026-11-30)</h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Count / value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NVD records parsed (2022–2026)</td>
+<td>243,025</td>
+</tr>
+<tr>
+<td>KEV entries</td>
+<td>1,808</td>
+</tr>
+<tr>
+<td>Dataset rows after cohort filtering</td>
+<td>236,913</td>
+</tr>
+<tr>
+<td>Earliest CVE</td>
+<td>CVE-2022-22293, published 2022-01-02</td>
+</tr>
+<tr>
+<td>Latest CVE</td>
+<td>2026-11-29</td>
+</tr>
+<tr>
+<td>CVEs before 2022-01-01</td>
+<td>0 (excluded by design)</td>
+</tr>
+<tr>
+<td>EPSS archived snapshot</td>
+<td><code>epss_2026-05-04.csv.gz</code></td>
+</tr>
+</tbody>
+</table>
+<p>Every download is pinned to a snapshot date and stored under
+<code>data/raw/&lt;snapshot&gt;/</code>, so evaluation numbers remain re-derivable even though
+the upstream feeds change daily.</p>
+<hr />
+<h2 id="5-label-definition">5. Label Definition</h2>
+<p>The label answers a <em>dated</em> question:</p>
+<pre><code>positive  &lt;=&gt;  CVE added to KEV within 180 days of its NVD publication date
+eligible  &lt;=&gt;  at least 180 + 30 days of follow-up at the snapshot date
+cohort    &lt;=&gt;  published &gt;= 2022-01-01 and status is not &quot;Rejected&quot;
+</code></pre>
+<h3 id="why-fixed-horizon">Why fixed horizon</h3>
+<p>Labelling by current KEV membership confounds exploitation with time. A CVE
+published in 2022 has had years to be caught; one published last month has had
+weeks. A model trained that way partly learns "old = risky" and collapses on new
+CVEs. The fixed horizon removes that.</p>
+<h3 id="why-the-30-day-observation-buffer">Why the 30-day observation buffer</h3>
+<p>KEV <code>dateAdded</code> lags real exploitation. A CVE needs <code>180 + 30</code> days of follow-up
+before it can be called a negative, because it might still be added tomorrow.</p>
+<h3 id="label-counts-by-horizon">Label counts by horizon</h3>
+<table>
+<thead>
+<tr>
+<th>Horizon</th>
+<th>Rows all</th>
+<th>Rows eligible</th>
+<th>Positives (all)</th>
+<th>Positives (eligible)</th>
+<th>Positive rate (eligible)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>30 days</td>
+<td>236,913</td>
+<td>204,466</td>
+<td>589</td>
+<td>537</td>
+<td>0.263%</td>
+</tr>
+<tr>
+<td>90 days</td>
+<td>236,913</td>
+<td>177,458</td>
+<td>699</td>
+<td>594</td>
+<td>0.335%</td>
+</tr>
+<tr>
+<td>180 days (primary)</td>
+<td>236,913</td>
+<td>153,412</td>
+<td>766</td>
+<td>589</td>
+<td>0.384%</td>
+</tr>
+<tr>
+<td>365 days</td>
+<td>236,913</td>
+<td>124,810</td>
+<td>827</td>
+<td>555</td>
+<td>0.445%</td>
+</tr>
+</tbody>
+</table>
+<p>The 30-day row was computed for the planned EPSS-fair comparison; it is not yet
+part of the default training pipeline.</p>
+<h3 id="kev-reporting-lag-measured">KEV reporting lag (measured)</h3>
+<p>Among labelled positives, days from NVD publication to KEV <code>dateAdded</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Statistic</th>
+<th>Days</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Median</td>
+<td>3</td>
+</tr>
+<tr>
+<td>75th percentile</td>
+<td>26</td>
+</tr>
+<tr>
+<td>90th percentile</td>
+<td>87</td>
+</tr>
+</tbody>
+</table>
+<p>Share added within 30 / 90 / 180 days: <strong>77% / 91% / 100%</strong>.</p>
+<p>This is the empirical justification for the 30-day buffer.</p>
+<hr />
+<h2 id="6-cohort-and-temporal-split">6. Cohort and Temporal Split</h2>
+<h3 id="cohort-rules">Cohort rules</h3>
+<ul>
+<li>Published on or after <strong>2022-01-01</strong> (KEV began Nov 2021; earlier exploitation
+  is unobservable).</li>
+<li>Rejected CVEs removed.</li>
+<li>No deduplication by default (see Section 14.3).</li>
+</ul>
+<h3 id="split-design">Split design</h3>
+<p>Pure chronological split with explicit embargo gaps:</p>
+<pre><code>train | 60-day embargo | val | 60-day embargo | test
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Window</th>
+<th>Dates</th>
+<th>Rows</th>
+<th>Positives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Train</td>
+<td>up to 2024-09-06</td>
+<td>72,923</td>
+<td>307</td>
+</tr>
+<tr>
+<td>Validation</td>
+<td>2024-11-05 to 2025-03-05</td>
+<td>15,397</td>
+<td>57</td>
+</tr>
+<tr>
+<td>Test</td>
+<td>2025-05-04 to 2026-05-04</td>
+<td>51,279</td>
+<td>168</td>
+</tr>
+</tbody>
+</table>
+<p>Windows are anchored to the snapshot date:</p>
+<pre><code>test_end   = snapshot - (horizon + buffer)
+test_start = test_end - 365 days
+val_end    = test_start - 60 days
+val_start  = val_end - 120 days
+train_end  = val_start - 60 days
+</code></pre>
+<p>The test window is one full year so the 95% bootstrap intervals are usable; a
+180-day test window left only about 88 positives.</p>
+<h3 id="why-embargoes">Why embargoes</h3>
+<p>Exploitation campaigns and batch advisories cluster in time. A gap prevents a
+test CVE from sharing campaign context with a training CVE.</p>
+<hr />
+<h2 id="7-feature-engineering">7. Feature Engineering</h2>
+<p>Features are built from information plausibly knowable at publication time.</p>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Features</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CVSS</td>
+<td>Base score, attack vector, attack complexity, privileges required, user interaction, scope, confidentiality/integrity/availability impact</td>
+</tr>
+<tr>
+<td>Weakness</td>
+<td>CWE (top 100 categories)</td>
+</tr>
+<tr>
+<td>Affected products</td>
+<td>CPE count; vendor and product (top 300 each)</td>
+</tr>
+<tr>
+<td>Description</td>
+<td>TF-IDF, 8,000 features, <code>min_df=3</code></td>
+</tr>
+<tr>
+<td>Derived indicators</td>
+<td><code>cvss_missing</code>, description length (characters and words)</td>
+</tr>
+<tr>
+<td>Keyword flags</td>
+<td>RCE, deserialization, auth bypass, SQL injection, XSS, DoS, memory corruption, path traversal, SSRF, XXE, CSRF, file upload, privilege escalation, information disclosure</td>
+</tr>
+</tbody>
+</table>
+<h3 id="explicitly-excluded-leakage">Explicitly excluded (leakage)</h3>
+<ul>
+<li>Days since publication / CVE age.</li>
+<li>KEV membership or KEV dates.</li>
+<li>Reference count and any exploit-link / "Exploit" tag.</li>
+<li>Any feature derived from post-publication updates.</li>
+</ul>
+<h3 id="preprocessing-discipline">Preprocessing discipline</h3>
+<ul>
+<li>TF-IDF vocabulary and categorical encoders are fitted on <strong>training data
+  only</strong>.</li>
+<li>The same fitted builder transforms validation and test rows.</li>
+<li>Empty transforms preserve the correct matrix width.</li>
+</ul>
+<hr />
+<h2 id="8-model">8. Model</h2>
+<p><strong>Algorithm:</strong> LightGBM gradient-boosted decision trees, binary objective.</p>
+<h3 id="final-hyperparameters">Final hyperparameters</h3>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Objective</td>
+<td><code>binary</code></td>
+</tr>
+<tr>
+<td>Metric (early stopping)</td>
+<td><code>auc</code></td>
+</tr>
+<tr>
+<td>Learning rate</td>
+<td>0.03</td>
+</tr>
+<tr>
+<td>Num leaves</td>
+<td>7</td>
+</tr>
+<tr>
+<td>Min data in leaf</td>
+<td>30</td>
+</tr>
+<tr>
+<td>Max bin</td>
+<td>127</td>
+</tr>
+<tr>
+<td>Feature fraction</td>
+<td>0.4</td>
+</tr>
+<tr>
+<td>L2 regularization</td>
+<td>5.0</td>
+</tr>
+<tr>
+<td>Scale pos weight</td>
+<td>1.0 (no class weighting)</td>
+</tr>
+<tr>
+<td>Num threads</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Max rounds</td>
+<td>1,500</td>
+</tr>
+<tr>
+<td>Early stopping</td>
+<td>100 rounds</td>
+</tr>
+<tr>
+<td>Seed</td>
+<td>42</td>
+</tr>
+</tbody>
+</table>
+<h3 id="why-small-trees-and-no-class-weighting">Why small trees and no class weighting</h3>
+<p>The first configuration (31 leaves, <code>scale_pos_weight</code>, average-precision early
+stopping) reached only <strong>PR-AUC 0.043</strong> with precision@100 of 0.12. A validation
+sweep found that small trees, no class weighting, and AUC-based early stopping
+performed substantially better. The winning configuration was also the best on
+<strong>validation</strong>, so the choice does not depend on test results.</p>
+<h3 id="hyperparameter-search-summary">Hyperparameter search summary</h3>
+<table>
+<thead>
+<tr>
+<th>Configuration</th>
+<th>Best iter</th>
+<th>Val PR-AUC</th>
+<th>Test PR-AUC</th>
+<th>Precision@100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A: original (31 leaves, class weight)</td>
+<td>46</td>
+<td>0.0573</td>
+<td>0.0432</td>
+<td>0.120</td>
+</tr>
+<tr>
+<td>B: small, no class weight</td>
+<td>399</td>
+<td>0.1877</td>
+<td>0.1031</td>
+<td>0.180</td>
+</tr>
+<tr>
+<td><strong>C: tiny, no class weight (chosen)</strong></td>
+<td><strong>173</strong></td>
+<td><strong>0.2276</strong></td>
+<td><strong>0.1070</strong></td>
+<td><strong>0.260</strong></td>
+</tr>
+<tr>
+<td>D: no vendor/product</td>
+<td>197</td>
+<td>0.2007</td>
+<td>0.1028</td>
+<td>0.240</td>
+</tr>
+<tr>
+<td>Logistic regression</td>
+<td>—</td>
+<td>0.0955</td>
+<td>0.0795</td>
+<td>0.200</td>
+</tr>
+<tr>
+<td>B + logistic ensemble</td>
+<td>—</td>
+<td>—</td>
+<td>0.1012</td>
+<td>0.190</td>
+</tr>
+<tr>
+<td>C + logistic ensemble</td>
+<td>—</td>
+<td>—</td>
+<td>0.1026</td>
+<td>0.190</td>
+</tr>
+<tr>
+<td>D + logistic ensemble</td>
+<td>—</td>
+<td>—</td>
+<td>0.1002</td>
+<td>0.180</td>
+</tr>
+</tbody>
+</table>
+<p>Ensembles did not improve on C. The no-vendor variant was slightly worse, so
+vendor/product features are retained.</p>
+<h3 id="caveat-test-numbers-were-observed-during-tuning">Caveat: test numbers were observed during tuning</h3>
+<p>The tuning script printed test metrics for each configuration. Strictly, that
+turns test into validation. The selection remains defensible because C also won
+on validation (0.2276 vs next-best 0.2007), but future tuning should print
+validation metrics only.</p>
+<hr />
+<h2 id="9-calibration">9. Calibration</h2>
+<p>Raw LightGBM scores are calibrated on the validation slice.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Test PR-AUC</th>
+<th>Brier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Platt / sigmoid (production)</strong></td>
+<td><strong>0.1070</strong></td>
+<td><strong>0.0031</strong></td>
+</tr>
+<tr>
+<td>Isotonic</td>
+<td>0.0786</td>
+<td>0.0032</td>
+</tr>
+</tbody>
+</table>
+<p>Platt is used for production because it preserves ranking better here, is
+monotonic, and does not overfit 57 validation positives the way isotonic can.</p>
+<hr />
+<h2 id="10-explainability">10. Explainability</h2>
+<p>Per-CVE explanations use LightGBM's native exact TreeSHAP
+(<code>booster.predict(..., pred_contrib=True)</code>). The <code>shap</code> package is not required.</p>
+<p>Each prediction returns the top five contributing features with:</p>
+<ul>
+<li>feature name and human-readable label,</li>
+<li>signed SHAP contribution,</li>
+<li>direction: "raises risk" or "lowers risk".</li>
+</ul>
+<p>This is a genuine per-prediction attribution, not a global importance table
+relabelled as an explanation.</p>
+<p>A regression test reproduces the sparse-matrix SHAP path, because LightGBM
+returns a sparse contribution matrix for sparse inputs.</p>
+<hr />
+<h2 id="11-evaluation-methodology">11. Evaluation Methodology</h2>
+<h3 id="primary-metric-pr-auc">Primary metric: PR-AUC</h3>
+<p>Positives are under 1% of the cohort, so accuracy and ROC-AUC are misleading.
+PR-AUC (average precision) is the headline.</p>
+<h3 id="secondary-metrics">Secondary metrics</h3>
+<ul>
+<li>Precision@k and recall@k, with <strong>k capped at the number of test positives</strong>
+  (168) to avoid reporting precision over an impossible denominator.</li>
+<li>Bootstrap 95% confidence intervals (1,000 resamples) for PR-AUC and
+  precision@k.</li>
+<li>Brier score and Expected Calibration Error for probability quality.</li>
+<li>ROC-AUC only as a footnote.</li>
+</ul>
+<h3 id="baselines">Baselines</h3>
+<table>
+<thead>
+<tr>
+<th>Baseline</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Random scores</td>
+<td>Floor</td>
+</tr>
+<tr>
+<td>CVSS base score as ranker</td>
+<td>"Is CVSS enough?"</td>
+</tr>
+<tr>
+<td>CVSS &gt;= 7 and CVSS &gt;= 9 rules</td>
+<td>Operational triage rules</td>
+</tr>
+<tr>
+<td>Logistic regression + TF-IDF</td>
+<td>Linear text baseline</td>
+</tr>
+<tr>
+<td>EPSS at the test cutoff (2026-05-04)</td>
+<td>Established exploitation predictor</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ablations-and-slices">Ablations and slices</h3>
+<ul>
+<li>With/without reference and exploit-link features (leakage measurement).</li>
+<li>Without vendor/product features (vendor-fame reliance).</li>
+<li>Bias slices by vendor and CWE.</li>
+<li>Leave-one-vendor-out (only for vendors meeting positivity/row floors).</li>
+</ul>
+<hr />
+<h2 id="12-results">12. Results</h2>
+<h3 id="121-headline-test-window">12.1 Headline (test window)</h3>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rows</td>
+<td>51,279</td>
+</tr>
+<tr>
+<td>Positives</td>
+<td>168</td>
+</tr>
+<tr>
+<td>Positive rate</td>
+<td>0.3276%</td>
+</tr>
+<tr>
+<td>PR-AUC</td>
+<td>0.1070</td>
+</tr>
+<tr>
+<td>PR-AUC 95% CI</td>
+<td>0.0705–0.1554</td>
+</tr>
+<tr>
+<td>ROC-AUC</td>
+<td>0.9107</td>
+</tr>
+<tr>
+<td>Brier</td>
+<td>0.0031</td>
+</tr>
+<tr>
+<td>ECE</td>
+<td>0.0007</td>
+</tr>
+</tbody>
+</table>
+<h3 id="122-model-vs-baselines">12.2 Model vs baselines</h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>PR-AUC</th>
+<th>ROC-AUC</th>
+<th>Brier</th>
+<th>ECE</th>
+<th>n</th>
+<th>Positives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>LightGBM + Platt</strong></td>
+<td><strong>0.1070</strong></td>
+<td>0.9107</td>
+<td>0.0031</td>
+<td>0.0007</td>
+<td>51,279</td>
+<td>168</td>
+</tr>
+<tr>
+<td>EPSS at 2026-05-04</td>
+<td><strong>0.2570</strong></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>51,277</td>
+<td>168</td>
+</tr>
+<tr>
+<td>Logistic regression</td>
+<td>0.0795</td>
+<td>—</td>
+<td>0.0140</td>
+<td>—</td>
+<td>51,279</td>
+<td>168</td>
+</tr>
+<tr>
+<td>CVSS score as ranker</td>
+<td>0.0143</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>51,279</td>
+<td>168</td>
+</tr>
+<tr>
+<td>Random</td>
+<td>0.0037</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>51,279</td>
+<td>168</td>
+</tr>
+</tbody>
+</table>
+<p>CVSS threshold rules:</p>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Precision</th>
+<th>Recall</th>
+<th>F1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CVSS &gt;= 7</td>
+<td>0.0064</td>
+<td>0.8750</td>
+<td>0.0126</td>
+</tr>
+<tr>
+<td>CVSS &gt;= 9</td>
+<td>0.0146</td>
+<td>0.3988</td>
+<td>0.0281</td>
+</tr>
+</tbody>
+</table>
+<h3 id="123-precision-and-recall-at-k">12.3 Precision and recall at k</h3>
+<table>
+<thead>
+<tr>
+<th>Cut</th>
+<th>Precision</th>
+<th>Recall</th>
+<th>Effective k</th>
+<th>Precision 95% CI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top 50</td>
+<td>0.320</td>
+<td>0.0952</td>
+<td>50</td>
+<td>0.18–0.44</td>
+</tr>
+<tr>
+<td>Top 100</td>
+<td>0.260</td>
+<td>0.1548</td>
+<td>100</td>
+<td>0.17–0.34</td>
+</tr>
+<tr>
+<td>Top 250</td>
+<td>0.1786</td>
+<td>0.1786</td>
+<td>168 (capped)</td>
+<td>0.119–0.238</td>
+</tr>
+<tr>
+<td>Top 5%</td>
+<td>0.0367</td>
+<td>0.5595</td>
+<td>2,564</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Top 10%</td>
+<td>0.0234</td>
+<td>0.7143</td>
+<td>5,128</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Top 20%</td>
+<td>0.0137</td>
+<td>0.8333</td>
+<td>10,256</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>At a 0.33% base rate, top-100 precision of 0.26 is a <strong>78x lift</strong>.</p>
+<h3 id="124-calibration-comparison">12.4 Calibration comparison</h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>PR-AUC</th>
+<th>Brier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Platt (production)</td>
+<td>0.1070</td>
+<td>0.0031</td>
+</tr>
+<tr>
+<td>Isotonic</td>
+<td>0.0786</td>
+<td>0.0032</td>
+</tr>
+</tbody>
+</table>
+<h3 id="125-leakage-ablation">12.5 Leakage ablation</h3>
+<table>
+<thead>
+<tr>
+<th>Experiment</th>
+<th>n</th>
+<th>Positives</th>
+<th>PR-AUC</th>
+<th>Precision@top 10%</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Main (production)</td>
+<td>51,279</td>
+<td>168</td>
+<td>0.1070</td>
+<td>0.0234</td>
+</tr>
+<tr>
+<td>With reference features (LEAK)</td>
+<td>51,279</td>
+<td>168</td>
+<td><strong>0.1964</strong></td>
+<td>0.0250</td>
+</tr>
+<tr>
+<td>Without vendor/product</td>
+<td>51,279</td>
+<td>168</td>
+<td>0.0872</td>
+<td>0.0217</td>
+</tr>
+</tbody>
+</table>
+<p>Adding features that only exist after exploitation is known inflates PR-AUC by
+about <strong>84%</strong> (0.107 to 0.196). This is the central leakage finding.</p>
+<h3 id="126-bias-slices-top-by-positives">12.6 Bias slices (top by positives)</h3>
+<table>
+<thead>
+<tr>
+<th>Slice</th>
+<th>Group</th>
+<th>n</th>
+<th>Positives</th>
+<th>PR-AUC</th>
+<th>Precision@top 10%</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vendor</td>
+<td>Microsoft</td>
+<td>1,285</td>
+<td>29</td>
+<td>0.0945</td>
+<td>0.1016</td>
+</tr>
+<tr>
+<td>vendor</td>
+<td>Google</td>
+<td>866</td>
+<td>13</td>
+<td>0.1188</td>
+<td>0.0930</td>
+</tr>
+<tr>
+<td>vendor</td>
+<td>Cisco</td>
+<td>222</td>
+<td>12</td>
+<td>0.3234</td>
+<td>0.2727</td>
+</tr>
+<tr>
+<td>CWE</td>
+<td>CWE-78</td>
+<td>920</td>
+<td>11</td>
+<td>0.0663</td>
+<td>0.0761</td>
+</tr>
+<tr>
+<td>CWE</td>
+<td>CWE-502</td>
+<td>668</td>
+<td>11</td>
+<td>0.3188</td>
+<td>0.1061</td>
+</tr>
+<tr>
+<td>CWE</td>
+<td>CWE-416</td>
+<td>1,103</td>
+<td>10</td>
+<td>0.2283</td>
+<td>0.0545</td>
+</tr>
+<tr>
+<td>vendor</td>
+<td>Fortinet</td>
+<td>178</td>
+<td>10</td>
+<td>0.5115</td>
+<td>0.3529</td>
+</tr>
+<tr>
+<td>CWE</td>
+<td>CWE-94</td>
+<td>640</td>
+<td>9</td>
+<td>0.4681</td>
+<td>0.0938</td>
+</tr>
+<tr>
+<td>vendor</td>
+<td>Apple</td>
+<td>631</td>
+<td>7</td>
+<td>0.6354</td>
+<td>0.0794</td>
+</tr>
+<tr>
+<td>CWE</td>
+<td>CWE-787</td>
+<td>790</td>
+<td>7</td>
+<td>0.4506</td>
+<td>0.0633</td>
+</tr>
+<tr>
+<td>CWE</td>
+<td>CWE-20</td>
+<td>881</td>
+<td>7</td>
+<td>0.2253</td>
+<td>0.0682</td>
+</tr>
+<tr>
+<td>CWE</td>
+<td>CWE-843</td>
+<td>118</td>
+<td>5</td>
+<td>0.1198</td>
+<td>0.1818</td>
+</tr>
+</tbody>
+</table>
+<p>Performance is uneven across vendors: strong for Fortinet/Apple slices, weaker
+for Microsoft/Google. KEV curation bias partially explains this.</p>
+<h3 id="127-decision-bands">12.7 Decision bands</h3>
+<p>Bands are chosen on validation, never on test.</p>
+<table>
+<thead>
+<tr>
+<th>Band</th>
+<th>Threshold</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Red</td>
+<td>&gt;= 0.0599</td>
+<td>Fix first</td>
+</tr>
+<tr>
+<td>Amber</td>
+<td>&gt;= 0.0115</td>
+<td>Monitor</td>
+</tr>
+<tr>
+<td>Green</td>
+<td>&lt; 0.0115</td>
+<td>Low risk</td>
+</tr>
+</tbody>
+</table>
+<p>Method: <strong>quantile fallback</strong>, because the requested precision targets
+(red 0.80, amber 0.50) were not attainable on validation. The bands therefore
+represent capacity choices (roughly top 1% and top 5%) rather than guaranteed
+precision. Achieved red-band test performance: precision 0.0798, recall 0.3333,
+56 true positives, 646 false positives, 112 false negatives.</p>
+<p>This is disclosed in the dashboard sidebar and in the results.</p>
+<hr />
+<h2 id="13-data-quality-findings">13. Data Quality Findings</h2>
+<h3 id="131-kev-reporting-lag">13.1 KEV reporting lag</h3>
+<p>Covered in Section 5. Median lag is 3 days, but the 90th percentile is 87 days,
+which is why negatives require a 30-day buffer.</p>
+<h3 id="132-nvd-enrichment-backlog">13.2 NVD enrichment backlog</h3>
+<table>
+<thead>
+<tr>
+<th>Window</th>
+<th>Rows</th>
+<th>CVSS missing</th>
+<th>CPE missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Last 7 days</td>
+<td>2,853</td>
+<td>21.52%</td>
+<td>97.76%</td>
+</tr>
+<tr>
+<td>Last 30 days</td>
+<td>15,575</td>
+<td>15.15%</td>
+<td>85.20%</td>
+</tr>
+</tbody>
+</table>
+<p>Recent CVEs are much more likely to be unenriched. They are kept, given a
+<code>cvss_missing</code> indicator, and flagged <strong>provisional</strong> rather than dropped. This
+preserves the newest and most operationally relevant rows.</p>
+<h3 id="133-near-duplicate-audit">13.3 Near-duplicate audit</h3>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rows</td>
+<td>236,913</td>
+</tr>
+<tr>
+<td>Duplicate rows</td>
+<td>11,910</td>
+</tr>
+<tr>
+<td>Duplicate groups</td>
+<td>4,857</td>
+</tr>
+<tr>
+<td>Rows in duplicate groups</td>
+<td>16,767</td>
+</tr>
+<tr>
+<td><strong>Positives in duplicate rows</strong></td>
+<td><strong>60</strong></td>
+</tr>
+<tr>
+<td>Groups with identical CPE</td>
+<td>4,437</td>
+</tr>
+<tr>
+<td>Groups published same day</td>
+<td>3,400</td>
+</tr>
+</tbody>
+</table>
+<p>Deduplication is <strong>disabled</strong>. Collapsing identical (description, vendor,
+product) groups would delete 60 of 766 positives, and many groups are distinct
+CVEs published in a single batch advisory (for example, nine Aruba ClearPass
+CVEs sharing one text). The audit is published instead.</p>
+<hr />
+<h2 id="14-known-limitations">14. Known Limitations</h2>
+<ol>
+<li><strong>KEV reporting lag.</strong> <code>dateAdded</code> is a cataloguing date, not the first
+   exploitation date. Labels are a conservative lower bound.</li>
+<li><strong>KEV curation bias.</strong> KEV over-represents popular vendors and high-profile
+   bugs. The model inherits part of this; bias slices and the no-vendor ablation
+   quantify it.</li>
+<li><strong>NVD enrichment backlog.</strong> Recent CVEs often lack CVSS/CPE; they are scored
+   provisionally.</li>
+<li><strong>Does not beat EPSS.</strong> EPSS scores 0.257 on the same rows versus 0.107 here.
+   No superiority claim is made.</li>
+<li><strong>Prediction window.</strong> Scores are only meaningful within 180 days of
+   publication. Outside that window the system refuses a confident verdict.</li>
+<li><strong>Static assessment.</strong> A score reflects publication-time information and is
+   not re-scored as new exploitation evidence arrives.</li>
+<li><strong>Retrospective NVD features.</strong> Public NVD feeds are not point-in-time
+   snapshots. Fields such as CVSS, CWE, and references may have been enriched
+   after a CVE's publication date. This is a residual leakage risk that cannot
+   be fully removed without historical NVD snapshots; it is documented rather
+   than hidden.</li>
+<li><strong>Leave-one-vendor-out not estimable.</strong> No vendor met the floors of 30
+   positives and 500 rows, so the LOVO table is empty. This is reported, not
+   fabricated.</li>
+<li><strong>Test-set observation during tuning.</strong> The tuning probe printed test metrics
+   alongside validation metrics. Config C also won on validation, so the choice
+   is defensible, but the observation is disclosed.</li>
+<li><strong>Small positive counts.</strong> 168 test positives produce wide confidence
+    intervals. Point estimates should not be over-interpreted.</li>
+<li><strong>Near-duplicates retained.</strong> See Section 13.3.</li>
+<li><strong>Live outcomes are pending.</strong> The bootstrap feed has 1 known positive and
+    3,886 pending. No prospective PR-AUC is claimed until the 180 + 30 day
+    windows mature; the report prints "not yet estimable" instead of a number.</li>
+</ol>
+<hr />
+<h2 id="15-system-architecture">15. System Architecture</h2>
+<pre><code>NVD yearly feeds --+
+CISA KEV ----------+--&gt; stream-parse (ijson) --&gt; fixed-horizon labels --&gt; audit
+EPSS archive ------+                                        |
+                                                            v
+                         temporal split: train | embargo | val | embargo | test
+                                                            |
+                                                            v
+              features (CVSS vector, CWE, CPE vendor/product, TF-IDF,
+              exploit-keyword flags, cvss_missing) --&gt; LightGBM
+                                                            |
+                         Platt calibration --&gt; decision bands --&gt; TreeSHAP
+                                                            |
+                 +------------------------------------------+-------------------+
+                 v                                          v                   v
+          reports/ (CSV, PNG)                     FastAPI /score       Streamlit dashboard
+</code></pre>
+<h3 id="shared-inference-path">Shared inference path</h3>
+<p><code>src/predict.py::Scorer</code> is the single inference entry point used by the
+dashboard, API, CLI scripts, and the scheduled job. This prevents scoring
+disagreements between interfaces.</p>
+<hr />
+<h2 id="16-repository-layout">16. Repository Layout</h2>
+<pre><code>src/
+  config.py        paths, label constants, model params
+  fetch.py         pinned snapshot downloads
+  nvd_parse.py     streaming NVD JSON -&gt; flat records
+  labels.py        fixed-horizon labels, cohort + buffer rules
+  features.py      feature builder (fit/transform/save), dedupe
+  split.py         temporal split with embargo
+  train.py         LightGBM, Platt/isotonic calibration, decision bands
+  evaluate.py      PR-AUC, capped precision@k, Brier, ECE, bootstrap CIs
+  experiments.py   bias slices, ablations, leave-one-vendor-out
+  explain.py       native TreeSHAP per-CVE reasons
+  predict.py       frozen-model inference + prediction-window scope rule
+  lookup.py        local dataset -&gt; NVD API -&gt; CVE.org fallback
+  cveorg.py        CVE JSON 5.0 parsing, CVE.org lookup, delta.json discovery
+  live.py          incremental windows, EPSS capture, ledger, KEV reconciliation
+scripts/
+  build_dataset.py fetch + parse + label -&gt; data/processed/cve_dataset.parquet
+  train_model.py   train + evaluate + persist models/ and reports/
+  update_cves.py   scheduled job: ingest -&gt; score -&gt; reconcile -&gt; report
+  reconcile_prospective.py  KEV outcomes only
+  report_prospective.py     rebuild reports/prospective.{json,md}
+  register_task.ps1         Windows Task Scheduler registration
+  run_update.ps1            logging wrapper used by the Windows task
+  tune_quick.py    validation sweep for model configurations
+  write_results.py render reports into RESULTS.md and README
+  score_cve.py     CLI for a single CVE
+  example_cves.py  curated demonstration IDs
+api/main.py        FastAPI service
+app/Home.py        Streamlit dashboard
+data/scores/       predictions.jsonl, cve_scores.jsonl, reconciled.jsonl,
+                   revisions.jsonl
+data/live/         state.json + re-downloadable caches
+tests/             40 tests
+models/            trained model, calibrators, feature builder, metadata
+reports/           metrics, ablations, plots, manifest, prospective report
+docs/              PROJECT_DOCUMENTATION.{md,html,pdf}, LIVE_PIPELINE.md
+Dockerfile, packages.txt, .dockerignore, .streamlit/config.toml
+.github/workflows/update_cves.yml
+run_dashboard.ps1, run_api.ps1
+</code></pre>
+<hr />
+<h2 id="17-api-reference">17. API Reference</h2>
+<p>Run:</p>
+<pre><code class="language-powershell">.\run_api.ps1
+</code></pre>
+<p>Base URL: <code>http://127.0.0.1:8000</code></p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Endpoint</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/health</code></td>
+<td>Status, snapshot, model version, test PR-AUC, live feed count</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/bands</code></td>
+<td>Decision thresholds and method</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/score</code></td>
+<td>Score one record or a list of records</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/cve/{cve_id}</code></td>
+<td>Look up locally, then NVD, then CVE.org, and score it</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/latest</code></td>
+<td>Live feed; filters <code>limit</code>, <code>band</code>, <code>since</code>, <code>q</code>; <code>sort=recent|risk</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/prospective</code></td>
+<td>Matured/pending counts and model-vs-EPSS metrics</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/pipeline/status</code></td>
+<td>Last successful state and the last run-log entry</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/sources</code></td>
+<td>Ingestion sources and their roles</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/ranked</code></td>
+<td>Rank the most recent local CVEs (offline demo mode)</td>
+</tr>
+</tbody>
+</table>
+<p>Example:</p>
+<pre><code class="language-powershell">Invoke-RestMethod http://localhost:8000/cve/CVE-2024-3400
+Invoke-RestMethod &quot;http://localhost:8000/latest?band=red,amber&amp;sort=risk&amp;limit=20&quot;
+</code></pre>
+<p>Response fields: <code>cve_id</code>, <code>probability</code>, <code>band</code>, <code>in_window</code>,
+<code>days_since_publish</code>, <code>provisional</code>, <code>verdict</code>, <code>reasons</code> (top TreeSHAP
+contributions), plus live-ledger fields <code>model_version</code>, <code>epss</code>, <code>epss_date</code>,
+<code>first_probability</code>, <code>origin</code>, and <code>reconciled</code>.</p>
+<hr />
+<h2 id="18-dashboard-guide">18. Dashboard Guide</h2>
+<p>Run:</p>
+<pre><code class="language-powershell">.\run_dashboard.ps1
+</code></pre>
+<p>URL: <code>http://localhost:8501</code></p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Search CVE</strong></td>
+<td>Score one CVE by ID; shows probability, band, verdict, TreeSHAP reason table, and the record used.</td>
+</tr>
+<tr>
+<td><strong>Rank a list</strong></td>
+<td>Upload a CSV with a <code>cve_id</code> column or paste IDs; returns a ranked table.</td>
+</tr>
+<tr>
+<td><strong>Live feed</strong></td>
+<td>Reads <code>data/scores/cve_scores.jsonl</code>; band counts, band/CVE/vendor filters, minimum-probability slider, risk/recent sort, CSV download, EPSS column, pipeline health, and the prospective outcome summary.</td>
+</tr>
+<tr>
+<td><strong>Analytics</strong></td>
+<td>Test metrics, baseline table, calibration, leakage ablation, LOVO, PR curve, reliability diagram, bias slices.</td>
+</tr>
+<tr>
+<td><strong>About</strong></td>
+<td>Plain-language statement of what the model does and does not do.</td>
+</tr>
+</tbody>
+</table>
+<p>Sidebar shows snapshot, PR-AUC, feature count, and decision bands. If the model
+file is missing, the app falls back to a dataset overview instead of crashing.</p>
+<hr />
+<h2 id="19-live-pipeline-ingestion-ledger-reconciliation">19. Live Pipeline: Ingestion, Ledger, Reconciliation</h2>
+<p>The model is frozen. The live system is an <strong>operational wrapper</strong> that turns new
+public data into a scored, auditable feed and later checks whether the
+predictions were right.</p>
+<h3 id="191-sources-and-roles">19.1 Sources and roles</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Role</th>
+<th>Failure behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NVD CVE API 2.0</td>
+<td>Primary; publication window (plus optional lastModified window)</td>
+<td>Retries with exponential backoff on 403/429/5xx; falls back to the recent feed</td>
+</tr>
+<tr>
+<td>NVD recent bulk feed</td>
+<td>Fallback; all CVEs modified in the last 8 days</td>
+<td>Cached for 1 hour, then filtered to the requested window</td>
+</tr>
+<tr>
+<td>CVE.org delta manifest + CVE Services</td>
+<td>Early discovery via the public <code>delta.json</code>; lookup fallback for CVEs NVD has not published/enriched</td>
+<td>Delta records are marked <code>source="cve.org_delta"</code>; lookup records <code>source="cve.org"</code></td>
+</tr>
+<tr>
+<td>CISA KEV</td>
+<td>Outcomes for reconciliation</td>
+<td>Cached for 6 hours</td>
+</tr>
+<tr>
+<td>EPSS current CSV</td>
+<td>Captured at prediction time for a fair baseline</td>
+<td>Prediction is still stored with <code>epss=null</code> if unavailable</td>
+</tr>
+</tbody>
+</table>
+<h3 id="192-flow">19.2 Flow</h3>
+<pre><code>state.json (last successful pub_end)
+        │
+        ▼
+publication window = [last_pub_end - 6h, now]  (lookback on first run)
+        │
+        ├─ NVD API (paginated, 120-day chunks) ──► fallback: NVD recent feed
+        │
+        └─ CVE.org delta.json (new IDs not in NVD/ledger) ──► CNA record
+        ▼
+normalise (drop Rejected/no published, dedupe by CVE, keep richest copy)
+        │
+        ▼
+EPSS join (same run) ─► frozen LightGBM + Platt ─► bands/verdict
+        │
+        ├─ predictions.jsonl   first score per (cve_id, model_version), append-only
+        ├─ cve_scores.jsonl    latest view, safe to rewrite
+        └─ revisions.jsonl     audit log for provisional -&gt; enriched re-scores
+        │
+        ▼
+KEV reconciliation ─► reconciled.jsonl ─► reports/prospective.{json,md}
+        │
+        ▼
+state.json (written only after a successful run)
+</code></pre>
+<h3 id="193-prospective-integrity">19.3 Prospective integrity</h3>
+<p>The first prediction per <code>(cve_id, model_version)</code> is immutable. A later NVD
+enrichment may change the <em>latest</em> view, but it cannot change the stored first
+probability. <code>revisions.jsonl</code> records the old/new probability and input hashes.
+The prospective report always uses the first probability. The <code>origin</code> field is:</p>
+<ul>
+<li><code>live</code> — first scored within 7 days of publication;</li>
+<li><code>late</code> — first scored after 7 days (for example, a late NVD publication);</li>
+<li><code>backfill</code> — one-off historical seed, explicitly excluded from "live" claims.</li>
+</ul>
+<h3 id="194-reconciliation">19.4 Reconciliation</h3>
+<p>For each prediction, with horizon <code>h = 180</code> days and KEV buffer <code>b = 30</code> days:</p>
+<ul>
+<li><strong>positive</strong> if <code>KEV.dateAdded</code> is within <code>[published, published + h]</code>;</li>
+<li><strong>negative</strong> only if <code>today &gt;= published + h + b</code> and no such KEV entry exists;</li>
+<li><strong>pending</strong> otherwise.</li>
+</ul>
+<p>Pending rows are never treated as negatives. A live feed started today has no
+180-day outcomes until next year; the report says so instead of printing a fake
+metric. The bootstrap run on 2026-12-01 scored 3,887 CVEs: 1 was already a
+positive (KEV within 180 days), 13 were amber, 0 red, and 3,886 remain pending.
+One row came from CVE.org's delta feed on publication day, before NVD enrichment.</p>
+<h3 id="195-schedules">19.5 Schedules</h3>
+<p>Both schedulers run the same CLI.</p>
+<table>
+<thead>
+<tr>
+<th>Scheduler</th>
+<th>File</th>
+<th>Cadence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GitHub Actions</td>
+<td><code>.github/workflows/update_cves.yml</code></td>
+<td>every 6 hours (<code>0 */6 * * *</code>) plus manual dispatch</td>
+</tr>
+<tr>
+<td>Windows Task Scheduler</td>
+<td><code>scripts/register_task.ps1</code> → <code>run_update.ps1</code></td>
+<td>configurable, default 6 hours</td>
+</tr>
+</tbody>
+</table>
+<p>GitHub Actions commits the ledgers, <code>data/live/state.json</code>, the run log, and the
+prospective report. It needs <code>permissions: contents: write</code> and, optionally, an
+<code>NVD_API_KEY</code> repository secret (strongly recommended: 50 instead of 5 requests
+per 30 seconds).</p>
+<h3 id="196-commands">19.6 Commands</h3>
+<pre><code class="language-powershell"># one cycle (what the schedulers run)
+python scripts/update_cves.py
+
+# first run / manual catch-up
+python scripts/update_cves.py --lookback-days 14
+
+# historical backfill (marked backfill; does not advance the live cursor)
+python scripts/update_cves.py --backfill-days 120
+
+# reconcile/report without fetching
+python scripts/reconcile_prospective.py
+python scripts/report_prospective.py
+
+# local Windows scheduler
+powershell -ExecutionPolicy Bypass -File scripts/register_task.ps1 -RunNow
+</code></pre>
+<p>Useful flags: <code>--no-epss</code>, <code>--no-reconcile</code>, <code>--no-refresh</code>, <code>--max-records</code>,
+<code>--max-refresh</code>, <code>--dry-run</code>.</p>
+<h3 id="197-failure-handling">19.7 Failure handling</h3>
+<ul>
+<li><strong>NVD API 403/429/5xx:</strong> exponential backoff, then recent-feed fallback.</li>
+<li><strong>Both NVD paths fail:</strong> the run exits non-zero, writes <code>ok=false</code> to the run
+  log, and does <strong>not</strong> advance <code>state.json</code>. The next run retries the window.</li>
+<li><strong>EPSS/KEV unavailable:</strong> the run continues; EPSS is stored as <code>null</code> or
+  reconciliation is skipped, and the next run fills it in.</li>
+<li><strong>Empty window:</strong> no ledger write, but state and a run record are still written.</li>
+</ul>
+<h3 id="198-what-the-live-pipeline-does-not-do">19.8 What the live pipeline does not do</h3>
+<ul>
+<li>It does not retrain. Drift requires a deliberate retrain with a new snapshot
+  and a new model version.</li>
+<li>It does not claim real-time. The cadence is six hours.</li>
+<li>It does not treat "not yet mature" as negative.</li>
+<li>It does not update the first prediction with hindsight.</li>
+</ul>
+<p>A standalone operations guide is in <a href="LIVE_PIPELINE.md"><code>docs/LIVE_PIPELINE.md</code></a>.</p>
+<hr />
+<h2 id="20-reproducibility">20. Reproducibility</h2>
+<ul>
+<li>Every download is content-addressed by snapshot date under <code>data/raw/</code>.</li>
+<li><code>reports/dataset_manifest.json</code> records NVD/KEV counts, dedupe audit, label
+  counts per horizon, and enrichment backlog.</li>
+<li><code>models/model_meta.json</code> records the exact split windows, feature list, and
+  test metrics used by the dashboard and API.</li>
+<li><code>reports/RESULTS.md</code> is generated by <code>scripts/write_results.py</code>.</li>
+<li>Seeds: <code>SEED = 42</code> for model and bootstrap sampling.</li>
+</ul>
+<h3 id="quickstart">Quickstart</h3>
+<pre><code class="language-powershell">python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts\build_dataset.py
+.\.venv\Scripts\python.exe scripts\train_model.py
+.\run_dashboard.ps1
+.\run_api.ps1
+</code></pre>
+<p>Pin a snapshot with <code>$env:SNAPSHOT_DATE="2026-11-30"</code>.</p>
+<hr />
+<h2 id="21-testing">21. Testing</h2>
+<pre><code class="language-powershell">.\.venv\Scripts\python.exe -m pytest tests -q
+</code></pre>
+<p><strong>40 tests pass.</strong> Coverage includes:</p>
+<ul>
+<li>horizon math and label correctness,</li>
+<li>cohort and Rejected filtering,</li>
+<li>observation buffer eligibility,</li>
+<li>KEV-before-publication clamp,</li>
+<li>absence of leaky columns in the feature matrix,</li>
+<li><code>cvss_missing</code> indicator,</li>
+<li>dedupe behaviour,</li>
+<li>capped precision@k,</li>
+<li>ECE bounds,</li>
+<li>bootstrap ordering,</li>
+<li>threshold selection,</li>
+<li>sparse-matrix TreeSHAP regression,</li>
+<li>incremental-window overlap and 120-day clamping,</li>
+<li>first-prediction immutability and latest-view preservation,</li>
+<li>EPSS CSV parsing and case-insensitive join,</li>
+<li>CVE.org JSON 5.0 parsing (CVSS v3.1 and v4),</li>
+<li>CVE.org delta filtering (new IDs only, deduplicated),</li>
+<li>mixed NVD/CVE.org timestamp parsing,</li>
+<li>KEV positive/negative/pending reconciliation,</li>
+<li>the same-day-publication window regression.</li>
+</ul>
+<hr />
+<h2 id="22-hardware-and-performance">22. Hardware and Performance</h2>
+<p>Target machine: Ryzen 3 3300U, 4 cores / 4 threads, about 5.9 GB usable RAM,
+no CUDA, about 30 GB free disk.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Approximate time</th>
+<th>Peak memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dataset build (parse 243k NVD records)</td>
+<td>10–30 min</td>
+<td>~1 GB</td>
+</tr>
+<tr>
+<td>Model training (main fit, early stopping)</td>
+<td>3–5 min</td>
+<td>~1.1 GB</td>
+</tr>
+<tr>
+<td>Full evaluation incl. ablations</td>
+<td>10–20 min</td>
+<td>~1.1 GB</td>
+</tr>
+<tr>
+<td>Dashboard idle</td>
+<td>—</td>
+<td>~550 MB</td>
+</tr>
+</tbody>
+</table>
+<p>Design choices driven by the hardware:</p>
+<ul>
+<li>NVD feeds are stream-parsed with <code>ijson</code>; a full feed is never materialised as
+  Python objects.</li>
+<li>TF-IDF is capped at <strong>8,000</strong> features and kept sparse.</li>
+<li>LightGBM uses <code>num_threads=3</code>, <code>max_bin=127</code>, small trees, and early stopping.</li>
+<li>SHAP comes from LightGBM's native <code>pred_contrib=True</code>; no extra dependency and
+  no GPU.</li>
+</ul>
+<hr />
+<h2 id="23-deployment">23. Deployment</h2>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Local virtual environment</td>
+<td>Complete</td>
+</tr>
+<tr>
+<td>PowerShell launch scripts</td>
+<td>Complete (<code>run_dashboard.ps1</code>, <code>run_api.ps1</code>)</td>
+</tr>
+<tr>
+<td>Dockerfile for API</td>
+<td>Complete (<code>python:3.11-slim</code> + <code>libgomp1</code>, <code>${PORT:-8000}</code>)</td>
+</tr>
+<tr>
+<td><code>.dockerignore</code> / <code>packages.txt</code> / Streamlit config</td>
+<td>Complete</td>
+</tr>
+<tr>
+<td>Local git repository</td>
+<td>Complete; root commit created</td>
+</tr>
+<tr>
+<td>GitHub repository</td>
+<td><strong>Not created remotely</strong></td>
+</tr>
+<tr>
+<td>Streamlit Community Cloud</td>
+<td><strong>Not deployed</strong></td>
+</tr>
+<tr>
+<td>API container host (Render/Fly/Cloud Run)</td>
+<td><strong>Not deployed</strong></td>
+</tr>
+<tr>
+<td>Scheduled job (GitHub Actions)</td>
+<td>Workflow complete; runs once the repo is on GitHub</td>
+</tr>
+<tr>
+<td>Scheduled job (Windows Task Scheduler)</td>
+<td>Script complete; registers with <code>register_task.ps1</code></td>
+</tr>
+<tr>
+<td>Prospective ledger + reconciliation</td>
+<td>Complete; outcomes mature over time</td>
+</tr>
+</tbody>
+</table>
+<p>Deployment plan:</p>
+<ol>
+<li>The local repository is initialized with a root commit. Create a GitHub
+   repository and push it; <code>models/</code>, the processed parquet, and <code>data/scores/</code>
+   are already tracked (the ledgers are the deployed feed). <code>.venv/</code> and
+   <code>data/raw/</code> are ignored.</li>
+<li>Deploy the dashboard to Streamlit Community Cloud with entry point
+   <code>app/Home.py</code>, Python 3.11, and an <code>NVD_API_KEY</code> secret. <code>packages.txt</code>
+   supplies <code>libgomp1</code>; <code>models/</code> and the parquet make Rank/overview work.</li>
+<li>Add <code>NVD_API_KEY</code> as a GitHub Actions secret, then run the workflow manually
+   once to verify it commits <code>data/scores/</code>, <code>data/live/state.json</code>, and the
+   prospective report.</li>
+<li>Deploy the API container to a CPU host. 512 MB is enough for <code>/score</code> and
+   <code>/cve</code>; <code>/ranked</code> loads the full parquet and may need 1 GB.</li>
+<li>Optionally register the Windows task for a local scheduler.</li>
+</ol>
+<p>Operational notes:</p>
+<ul>
+<li>GitHub pauses scheduled workflows after 60 days of repository inactivity.</li>
+<li><code>data/scores/</code> grows over time; at roughly 1–2k new CVEs/week it is still small
+  (tens of MB per year), but it should be monitored.</li>
+<li>The processed parquet is 49 MB. GitHub warns above 50 MB per file; if a future
+  snapshot crosses that line, move it to Git LFS or a release asset and point
+  the dashboard loader at it.</li>
+<li>The API and dashboard are read-only consumers of the ledgers; they never
+  mutate predictions.</li>
+</ul>
+<hr />
+<h2 id="24-roadmap">24. Roadmap</h2>
+<p>Ordered by expected value per unit of effort.</p>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Improvement</th>
+<th>Rationale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>30-day future holdout + EPSS comparison</strong></td>
+<td>At 30 days, CVEs up to about 2026-10-01 are eligible, giving a holdout newer than the 180-day test can reach. It also matches EPSS's 30-day target.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Model + EPSS ensemble</strong></td>
+<td>The only credible path to "adds value over EPSS". Test whether the combination beats EPSS alone.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Rolling-origin evaluation</strong></td>
+<td>Three expanding folds provide stronger temporal evidence than one split; tune on validation only.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Deployment</strong></td>
+<td>Scheduler, local pipeline, ledgers, and Windows/GitHub automation are done; hosting the dashboard and API is the remaining step.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Prospective ledger reconciliation</strong></td>
+<td><strong>Implemented.</strong> Predictions are timestamped; outcomes are reconciled as they mature. The report stays "not yet estimable" until then.</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Historical NVD snapshots</strong></td>
+<td>Would remove the retrospective-feature leakage risk, but public point-in-time feeds are not readily available.</td>
+</tr>
+</tbody>
+</table>
+<p>Completed since the first version: the live ingestion/ledger/reconciliation loop,
+EPSS-at-prediction capture, CVE.org delta discovery and lookup fallback, the GitHub Actions and Windows
+schedulers, and the prospective report. The remaining high-value work is the
+30-day future holdout, the EPSS ensemble test, and cloud hosting.</p>
+<p>What will not help: more LightGBM tuning, more features without leakage
+controls, or chasing a higher PR-AUC in isolation while EPSS remains at 0.257.</p>
+<hr />
+<h2 id="25-interview-defense">25. Interview Defense</h2>
+<h3 id="q-epss-already-predicts-exploitation-why-use-your-model">Q: EPSS already predicts exploitation. Why use your model?</h3>
+<p><strong>Standalone, you should not.</strong> EPSS has a higher PR-AUC on the same rows
+(0.257 vs 0.107). The defensible value is:</p>
+<ol>
+<li><strong>Explanation.</strong> EPSS is a score with no per-CVE reasons; this model returns
+   TreeSHAP contributions.</li>
+<li><strong>Day-0 scoring.</strong> New CVEs can score immediately from NVD fields, with a
+   provisional flag when enrichment is incomplete.</li>
+<li><strong>Inspectable context.</strong> Vendor/product/CWE features can be audited or
+   tailored to an asset inventory.</li>
+<li><strong>Ensemble potential.</strong> Whether model + EPSS beats EPSS alone is untested and
+   is the next experiment.</li>
+</ol>
+<h3 id="q-isnt-this-just-cvss-with-extra-steps">Q: Isn't this just CVSS with extra steps?</h3>
+<p>No. CVSS as a ranker scores 0.0143; this model scores 0.1070. The CVSS &gt;= 9 rule
+has 0.0146 precision. The model learns from text, weakness type, and affected
+products, not just severity.</p>
+<h3 id="q-how-do-you-know-you-didnt-leak-the-answer">Q: How do you know you didn't leak the answer?</h3>
+<p>Three controls: (1) KEV-derived features are excluded, (2) reference and
+exploit-link features are excluded from production, and (3) a with/without
+ablation shows that admitting them inflates PR-AUC from 0.107 to 0.196. Tests
+fail if leaky columns reappear.</p>
+<h3 id="q-why-not-a-random-traintest-split">Q: Why not a random train/test split?</h3>
+<p>Random splitting lets the model train on 2025 CVEs and test on 2021 CVEs. The
+real task is forward prediction. The split is chronological with 60-day
+embargoes.</p>
+<h3 id="q-why-180-days">Q: Why 180 days?</h3>
+<p>It matches the operational patching window and yields enough positives for
+stable intervals. Sensitivity labels at 30, 90, and 365 days are computed. The
+30-day horizon is the fairest comparison to EPSS.</p>
+<h3 id="q-why-keep-near-duplicate-cves">Q: Why keep near-duplicate CVEs?</h3>
+<p>Collapsing them would delete 60 of 766 positives, and many are distinct CVEs from
+batch advisories. The audit is published instead of silently removing real
+vulnerabilities.</p>
+<h3 id="q-what-is-the-biggest-weakness">Q: What is the biggest weakness?</h3>
+<p>The model does not beat EPSS, and public NVD feeds are not point-in-time
+snapshots, so some features may include post-publication enrichment. Both are
+documented rather than hidden.</p>
+<hr />
+<h2 id="26-glossary">26. Glossary</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CVE</strong></td>
+<td>Common Vulnerabilities and Exposures identifier.</td>
+</tr>
+<tr>
+<td><strong>NVD</strong></td>
+<td>National Vulnerability Database; publishes CVSS, CWE, CPE, descriptions.</td>
+</tr>
+<tr>
+<td><strong>KEV</strong></td>
+<td>CISA's Known Exploited Vulnerabilities catalog.</td>
+</tr>
+<tr>
+<td><strong>EPSS</strong></td>
+<td>Exploit Prediction Scoring System; a daily probability of exploitation.</td>
+</tr>
+<tr>
+<td><strong>CVSS</strong></td>
+<td>Severity score for a vulnerability.</td>
+</tr>
+<tr>
+<td><strong>CWE</strong></td>
+<td>Weakness type classification.</td>
+</tr>
+<tr>
+<td><strong>CPE</strong></td>
+<td>Structured identifier for affected products.</td>
+</tr>
+<tr>
+<td><strong>PR-AUC</strong></td>
+<td>Area under the precision-recall curve (average precision).</td>
+</tr>
+<tr>
+<td><strong>Brier score</strong></td>
+<td>Mean squared error of predicted probabilities.</td>
+</tr>
+<tr>
+<td><strong>ECE</strong></td>
+<td>Expected Calibration Error.</td>
+</tr>
+<tr>
+<td><strong>TreeSHAP</strong></td>
+<td>Exact SHAP attributions for tree ensembles.</td>
+</tr>
+<tr>
+<td><strong>Embargo</strong></td>
+<td>A time gap between data splits to prevent campaign overlap.</td>
+</tr>
+<tr>
+<td><strong>Left-truncation</strong></td>
+<td>Missing history before a data source began.</td>
+</tr>
+<tr>
+<td><strong>Right-censoring</strong></td>
+<td>An outcome not yet observable because time has not passed.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="27-appendix-a-configuration-constants">27. Appendix A: Configuration Constants</h2>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SEED</code></td>
+<td>42</td>
+</tr>
+<tr>
+<td><code>COHORT_START</code></td>
+<td>2022-01-01</td>
+</tr>
+<tr>
+<td><code>HORIZON_DAYS</code></td>
+<td>180</td>
+</tr>
+<tr>
+<td><code>SENSITIVITY_HORIZONS</code></td>
+<td>90, 365</td>
+</tr>
+<tr>
+<td><code>OBSERVATION_BUFFER_DAYS</code></td>
+<td>30</td>
+</tr>
+<tr>
+<td><code>EMBARGO_DAYS</code></td>
+<td>60</td>
+</tr>
+<tr>
+<td><code>TEST_WINDOW_DAYS</code></td>
+<td>365</td>
+</tr>
+<tr>
+<td><code>VAL_WINDOW_DAYS</code></td>
+<td>120</td>
+</tr>
+<tr>
+<td><code>PREDICTION_WINDOW_DAYS</code></td>
+<td>180</td>
+</tr>
+<tr>
+<td><code>VENDOR_TOP_N</code> / <code>PRODUCT_TOP_N</code></td>
+<td>300 / 300</td>
+</tr>
+<tr>
+<td><code>CWE_TOP_N</code></td>
+<td>100</td>
+</tr>
+<tr>
+<td><code>TFIDF_MAX_FEATURES</code></td>
+<td>8,000</td>
+</tr>
+<tr>
+<td><code>TFIDF_MIN_DF</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>LGBM_ROUNDS</code></td>
+<td>1,500</td>
+</tr>
+<tr>
+<td><code>LGBM_EARLY_STOP</code></td>
+<td>100</td>
+</tr>
+<tr>
+<td><code>BOOTSTRAP_ROUNDS</code></td>
+<td>1,000</td>
+</tr>
+<tr>
+<td><code>LOVO_MIN_POSITIVES</code> / <code>LOVO_MIN_ROWS</code></td>
+<td>30 / 500</td>
+</tr>
+<tr>
+<td><code>ENABLE_DEDUPE</code></td>
+<td>False</td>
+</tr>
+<tr>
+<td><code>BAND_TARGETS</code></td>
+<td>red 0.80, amber 0.50 (not attainable; quantile fallback)</td>
+</tr>
+<tr>
+<td><code>LIVE_LOOKBACK_DAYS</code></td>
+<td>7</td>
+</tr>
+<tr>
+<td><code>LIVE_REFRESH_DAYS</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>LIVE_MAX_LOOKBACK_DAYS</code></td>
+<td>120 (NVD per-query limit)</td>
+</tr>
+<tr>
+<td><code>LIVE_MAX_RECORDS</code></td>
+<td>5,000 per run (safety cap)</td>
+</tr>
+<tr>
+<td><code>LIVE_CVEORG_MAX</code></td>
+<td>100 early CVE.org records per run</td>
+</tr>
+<tr>
+<td><code>LIVE_CVEORG_CACHE_MINUTES</code></td>
+<td>15</td>
+</tr>
+<tr>
+<td><code>LIVE_FIRST_SEEN_DAYS</code></td>
+<td>7 (defines <code>origin="live"</code>)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="28-appendix-b-artifact-inventory">28. Appendix B: Artifact Inventory</h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>models/lightgbm.txt</code></td>
+<td>Trained LightGBM booster</td>
+</tr>
+<tr>
+<td><code>models/calibrators.joblib</code></td>
+<td>Platt and isotonic calibrators</td>
+</tr>
+<tr>
+<td><code>models/feature_builder.joblib</code></td>
+<td>Fitted TF-IDF and categorical encoders</td>
+</tr>
+<tr>
+<td><code>models/decision_bands.json</code></td>
+<td>Red/amber thresholds and method</td>
+</tr>
+<tr>
+<td><code>models/model_meta.json</code></td>
+<td>Snapshot, windows, feature list, metrics</td>
+</tr>
+<tr>
+<td><code>reports/RESULTS.md</code></td>
+<td>Rendered results document</td>
+</tr>
+<tr>
+<td><code>reports/eval_table.csv</code></td>
+<td>Model vs baseline comparison</td>
+</tr>
+<tr>
+<td><code>reports/leakage_ablation.csv</code></td>
+<td>Leakage and no-vendor ablations</td>
+</tr>
+<tr>
+<td><code>reports/calibration_comparison.csv</code></td>
+<td>Platt vs isotonic</td>
+</tr>
+<tr>
+<td><code>reports/bias_slices.csv</code></td>
+<td>Vendor and CWE slices</td>
+</tr>
+<tr>
+<td><code>reports/lovo.csv</code></td>
+<td>Empty (not estimable)</td>
+</tr>
+<tr>
+<td><code>reports/dataset_manifest.json</code></td>
+<td>Data inventory and label counts</td>
+</tr>
+<tr>
+<td><code>reports/dedup_audit.json</code></td>
+<td>Near-duplicate audit</td>
+</tr>
+<tr>
+<td><code>reports/label_definition.md</code></td>
+<td>Label definition write-up</td>
+</tr>
+<tr>
+<td><code>reports/pr_curve.png</code></td>
+<td>Precision-recall curve</td>
+</tr>
+<tr>
+<td><code>reports/calibration.png</code></td>
+<td>Reliability diagram</td>
+</tr>
+<tr>
+<td><code>reports/pipeline_runs.jsonl</code></td>
+<td>One record per live-pipeline run, including failures</td>
+</tr>
+<tr>
+<td><code>reports/prospective.json</code> / <code>.md</code></td>
+<td>Matured/pending outcomes and model-vs-EPSS metrics</td>
+</tr>
+<tr>
+<td><code>data/processed/cve_dataset.parquet</code></td>
+<td>Processed dataset</td>
+</tr>
+<tr>
+<td><code>data/scores/predictions.jsonl</code></td>
+<td>Append-only first prediction per CVE/model version</td>
+</tr>
+<tr>
+<td><code>data/scores/cve_scores.jsonl</code></td>
+<td>Latest live view for dashboard/API</td>
+</tr>
+<tr>
+<td><code>data/scores/reconciled.jsonl</code></td>
+<td>KEV outcome per prediction</td>
+</tr>
+<tr>
+<td><code>data/scores/revisions.jsonl</code></td>
+<td>Audit log of provisional → enriched re-scores</td>
+</tr>
+<tr>
+<td><code>data/live/state.json</code></td>
+<td>Incremental cursor and last run status</td>
+</tr>
+<tr>
+<td><code>docs/LIVE_PIPELINE.md</code></td>
+<td>Live-pipeline operations guide</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="29-appendix-c-documentation-changelog">29. Appendix C: Documentation Changelog</h2>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-30</td>
+<td>Dataset built; first model trained; dashboard and API verified.</td>
+</tr>
+<tr>
+<td>2026-11-30</td>
+<td>Model retuned (config C); PR-AUC 0.0432 to 0.1070; reports regenerated.</td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td>Automated tests expanded to 20, including sparse-SHAP regression.</td>
+</tr>
+<tr>
+<td>2026-12-02</td>
+<td>Full project documentation compiled and exported to PDF.</td>
+</tr>
+<tr>
+<td>2026-12-02</td>
+<td>Live pipeline added: NVD API + recent-feed fallback, CVE.org delta discovery + lookup, EPSS-at-prediction, append-only ledger, KEV reconciliation, prospective report, GitHub Actions and Windows schedulers. Tests expanded to 40. Bootstrap feed: 3,887 CVEs (2026-11-24 → 2026-12-01).</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><em>End of document.</em></p></body></html>

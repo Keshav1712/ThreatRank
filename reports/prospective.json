@@ -1,0 +1,75 @@
+{
+  "as_of": "2026-12-01",
+  "horizon_days": 180,
+  "maturity_buffer_days": 30,
+  "total_predictions": 3887,
+  "matured": 1,
+  "pending": 3886,
+  "status_counts": {
+    "positive": 1,
+    "negative": 0,
+    "pending": 3886,
+    "unknown": 0
+  },
+  "pending_earliest_mature": "2027-06-22",
+  "pending_latest_mature": "2027-06-29",
+  "groups": {
+    "all": {
+      "n": 1,
+      "positives": 1,
+      "prevalence": 1.0,
+      "pr_auc": null,
+      "roc_auc": null,
+      "brier": null,
+      "pr_auc_ci95": null,
+      "epss_comparison": {
+        "n": 1,
+        "model": {
+          "n": 1,
+          "positives": 1,
+          "prevalence": 1.0,
+          "pr_auc": null,
+          "roc_auc": null,
+          "brier": null
+        },
+        "epss": {
+          "n": 1,
+          "positives": 1,
+          "prevalence": 1.0,
+          "pr_auc": null,
+          "roc_auc": null,
+          "brier": null
+        }
+      }
+    },
+    "live": {
+      "n": 1,
+      "positives": 1,
+      "prevalence": 1.0,
+      "pr_auc": null,
+      "roc_auc": null,
+      "brier": null,
+      "pr_auc_ci95": null,
+      "epss_comparison": {
+        "n": 1,
+        "model": {
+          "n": 1,
+          "positives": 1,
+          "prevalence": 1.0,
+          "pr_auc": null,
+          "roc_auc": null,
+          "brier": null
+        },
+        "epss": {
+          "n": 1,
+          "positives": 1,
+          "prevalence": 1.0,
+          "pr_auc": null,
+          "roc_auc": null,
+          "brier": null
+        }
+      }
+    }
+  },
+  "note": "Only rows whose 180-day horizon plus the 30-day KEV reporting buffer has passed are counted as negatives.  Pending rows are not silently treated as negatives.  'live' rows were first scored within 7 days of publication; 'backfill'/'late' rows are reported separately."
+}

@@ -1,0 +1,62 @@
+{
+  "snapshot": "2026-11-30",
+  "cohort_start": "2022-01-01",
+  "horizon_days": 180,
+  "observation_buffer_days": 30,
+  "nvd_files": [
+    "nvdcve-2.0-2022.json.gz",
+    "nvdcve-2.0-2023.json.gz",
+    "nvdcve-2.0-2024.json.gz",
+    "nvdcve-2.0-2025.json.gz",
+    "nvdcve-2.0-2026.json.gz"
+  ],
+  "nvd_rows": 243025,
+  "kev_rows": 1808,
+  "dedupe_enabled": false,
+  "dedupe_removed": 0,
+  "dedupe_audit": {
+    "rows": 236913,
+    "duplicate_rows": 11910,
+    "duplicate_groups": 4857,
+    "rows_in_duplicate_groups": 16767,
+    "positives_in_duplicate_rows": 60,
+    "groups_with_identical_cpe": 4437,
+    "groups_published_same_day": 3400
+  },
+  "dataset_rows": 236913,
+  "label_summaries": {
+    "90": {
+      "rows_all": 236913,
+      "rows_eligible": 177458,
+      "positives_all": 699,
+      "positives_eligible": 594,
+      "positive_rate_eligible": 0.00335
+    },
+    "180": {
+      "rows_all": 236913,
+      "rows_eligible": 153412,
+      "positives_all": 766,
+      "positives_eligible": 589,
+      "positive_rate_eligible": 0.00384
+    },
+    "365": {
+      "rows_all": 236913,
+      "rows_eligible": 124810,
+      "positives_all": 827,
+      "positives_eligible": 555,
+      "positive_rate_eligible": 0.00445
+    }
+  },
+  "enrichment": {
+    "last_7d": {
+      "rows": 2853,
+      "cvss_missing_pct": 21.52,
+      "cpe_missing_pct": 97.76
+    },
+    "last_30d": {
+      "rows": 15575,
+      "cvss_missing_pct": 15.15,
+      "cpe_missing_pct": 85.2
+    }
+  }
+}
