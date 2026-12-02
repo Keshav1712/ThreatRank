@@ -18,6 +18,57 @@ from .train import Calibrators, apply_bands
 
 OUT_OF_WINDOW = "Outside prediction window — not a supported use case for this model"
 
+# Band labels deliberately describe *KEV likelihood*, not severity.  A CVSS 9.8
+# CVE can have a low KEV probability; calling that "low risk" conflates two
+# different questions and is the single most misleading thing the UI can say.
+BAND_LABELS = {
+    "red": "High KEV likelihood",
+    "amber": "Elevated KEV likelihood",
+    "green": "Low KEV likelihood",
+    "out_of_window": "Out of window",
+}
+BAND_MEANINGS = {
+    "red": "Top ~1% of modeled KEV probability — review first.",
+    "amber": "Top ~5% of modeled KEV probability — queue for review.",
+    "green": "Below the review threshold. This is not a severity rating.",
+    "out_of_window": "Older than 180 days; the model is not supported here.",
+}
+
+
+def verdict_for(band: str, provisional: bool = False) -> str:
+    """One-line label for a band, shared by the model, API, and dashboard."""
+    if band == "out_of_window":
+        return OUT_OF_WINDOW
+    verdict = {
+        "red": "High KEV likelihood — fix first",
+        "amber": "Elevated KEV likelihood — monitor",
+        "green": "Low KEV likelihood — not a severity rating",
+    }.get(band, str(band))
+    if provisional:
+        verdict += " (provisional — no CVSS yet)"
+    return verdict
+
+
+def severity_from_cvss(cvss) -> str | None:
+    """CVSS v3 qualitative rating, or ``None`` when the score is missing."""
+    if cvss is None:
+        return None
+    try:
+        if pd.isna(cvss):
+            return None
+        value = float(cvss)
+    except (TypeError, ValueError):
+        return None
+    if value >= 9.0:
+        return "critical"
+    if value >= 7.0:
+        return "high"
+    if value >= 4.0:
+        return "medium"
+    if value > 0:
+        return "low"
+    return "none"
+
 
 def parse_published(values):
     """Parse a Series of NVD/CVE.org timestamps without format inference.
@@ -73,11 +124,92 @@ class Scorer:
     def _verdict(self, prob: float, in_window: bool, provisional: bool) -> str:
         if not in_window:
             return OUT_OF_WINDOW
-        band = apply_bands(prob, self.bands)
-        verdict = {"red": "Fix this first", "amber": "Monitor", "green": "Low risk"}[band]
+        return verdict_for(apply_bands(prob, self.bands), provisional)
+
+    @staticmethod
+    def assess(record: dict, band: str, in_window: bool,
+               provisional: bool) -> dict:
+        """Separate severity and data quality from the KEV prediction.
+
+        The model answers one question: probability of KEV entry.  It does not
+        answer "how bad is this bug".  These fields let the UI show both without
+        pretending they are the same number.
+        """
+        raw_cvss = record.get("cvss_base")
+        try:
+            cvss = None if raw_cvss is None or pd.isna(raw_cvss) else float(raw_cvss)
+        except (TypeError, ValueError):
+            cvss = None
+        severity = severity_from_cvss(cvss)
+
+        def _missing(value) -> bool:
+            if value is None:
+                return True
+            try:
+                return bool(pd.isna(value))
+            except (TypeError, ValueError):
+                return False
+
+        cwe = record.get("cwe")
+        vendor = record.get("vendor")
+        try:
+            cpe_count = int(record.get("cpe_count") or 0)
+        except (TypeError, ValueError):
+            cpe_count = 0
+
+        missing = []
+        if cvss is None:
+            missing.append("CVSS")
+        if _missing(cwe) or not cwe:
+            missing.append("CWE")
+        if _missing(vendor) or not vendor:
+            missing.append("vendor")
+        if cpe_count == 0:
+            missing.append("CPE/product mapping")
+
+        if not missing:
+            completeness, confidence = "complete", "high"
+        elif cvss is None:
+            completeness, confidence = "minimal", "low"
+        elif cpe_count == 0:
+            completeness, confidence = "partial", "low"
+        else:
+            completeness, confidence = "partial", "medium"
+
+        warnings = []
+        if not in_window:
+            warnings.append({
+                "code": "out_of_window",
+                "message": ("Older than 180 days. The score is shown for reference "
+                            "only and is not a supported ranking."),
+            })
+        if severity in ("high", "critical") and band == "green" and in_window:
+            warnings.append({
+                "code": "high_severity_low_kev",
+                "message": (f"CVSS {cvss:.1f} {severity} severity, but low modeled "
+                            "KEV likelihood. This model predicts exploitation, not "
+                            "severity — review manually if you run this product."),
+            })
+        if cpe_count == 0 and in_window:
+            warnings.append({
+                "code": "no_cpe",
+                "message": ("No CPE/product mapping yet. NVD enrichment is likely "
+                            "incomplete, so the score is low-confidence."),
+            })
         if provisional:
-            verdict += " (provisional — NVD data incomplete)"
-        return verdict
+            warnings.append({
+                "code": "no_cvss",
+                "message": "No CVSS score yet. The score is provisional.",
+            })
+
+        return {
+            "cvss_base": cvss,
+            "severity": severity,
+            "data_completeness": completeness,
+            "confidence": confidence,
+            "band_label": BAND_LABELS.get(band, band),
+            "warnings": warnings,
+        }
 
     def score_records(self, records: list[dict], today: date | None = None,
                       explain: bool = False) -> list[dict]:
@@ -110,14 +242,17 @@ class Scorer:
             in_window = (days_since is not None and
                          0 <= days_since <= config.PREDICTION_WINDOW_DAYS)
             provisional = bool(pd.isna(record.get("cvss_base")))
+            band = apply_bands(prob, self.bands) if in_window else "out_of_window"
+            assessment = self.assess(record, band, in_window, provisional)
             results.append({
                 "cve_id": record.get("cve_id"),
                 "probability": round(prob, 4),
-                "band": apply_bands(prob, self.bands) if in_window else "out_of_window",
+                "band": band,
                 "in_window": in_window,
                 "days_since_publish": days_since,
                 "provisional": provisional,
                 "verdict": self._verdict(prob, in_window, provisional),
+                **assessment,
                 "reasons": (reasons_from_shap(shap_all[i], self.feature_names)
                             if shap_all is not None else []),
             })

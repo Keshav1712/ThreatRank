@@ -31,7 +31,7 @@ from src.live import (  # noqa: E402
     read_jsonl,
 )
 from src.lookup import get_cve  # noqa: E402
-from src.predict import Scorer  # noqa: E402
+from src.predict import BAND_LABELS, Scorer, verdict_for  # noqa: E402
 
 app = FastAPI(title="Exploit Prediction API", version="1.1")
 app.add_middleware(
@@ -61,7 +61,20 @@ class ScoreRequest(BaseModel):
 
 
 def _latest_rows() -> list[dict]:
-    return read_jsonl(LATEST_PATH)
+    """Ledger rows plus display fields derived from the stored band/CVSS.
+
+    Stored ``verdict`` strings are historical (first-prediction text), so the
+    API recomputes the label instead of trusting them.
+    """
+    rows = read_jsonl(LATEST_PATH)
+    for row in rows:
+        band = row.get("band")
+        provisional = bool(row.get("provisional"))
+        row.update(Scorer.assess(
+            row, band, bool(row.get("in_window")), provisional))
+        row["band_label"] = BAND_LABELS.get(band, band)
+        row["verdict"] = verdict_for(band, provisional)
+    return rows
 
 
 @app.get("/health")

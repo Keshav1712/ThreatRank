@@ -25,7 +25,7 @@ from src.live import (  # noqa: E402
     read_jsonl,
 )
 from src.lookup import get_cve, load_dataset  # noqa: E402
-from src.predict import Scorer  # noqa: E402
+from src.predict import BAND_MEANINGS, Scorer, severity_from_cvss  # noqa: E402
 
 st.set_page_config(page_title="Exploit Prediction", page_icon="🛡️", layout="wide")
 
@@ -41,8 +41,13 @@ except Exception:  # malformed secrets file; live lookup still works
     pass
 
 BAND_EMOJI = {"red": "🔴", "amber": "🟠", "green": "🟢", "out_of_window": "⚪"}
-BAND_LABEL = {"red": "Fix first", "amber": "Monitor", "green": "Low risk",
-              "out_of_window": "Out of window"}
+# These describe KEV likelihood, not severity.  A CVSS 9.8 CVE can sit in the
+# green band; the UI must say "low KEV likelihood", never "low risk".
+BAND_LABEL = {"red": "High KEV likelihood", "amber": "Elevated KEV likelihood",
+              "green": "Low KEV likelihood", "out_of_window": "Out of window"}
+BAND_MEANING = BAND_MEANINGS
+SEVERITY_ICON = {"critical": "🔴", "high": "🟠", "medium": "🟡",
+                 "low": "🟢", "none": "⚪"}
 
 
 @st.cache_resource(show_spinner="Loading model...")
@@ -117,21 +122,32 @@ def band_chip(band: str) -> str:
 
 
 def render_result(result: dict) -> None:
+    severity = result.get("severity")
+    cvss = result.get("cvss_base")
+    short = {"red": "High", "amber": "Elevated", "green": "Low",
+             "out_of_window": "Out of window"}
     left, mid, right = st.columns(3)
     left.metric("Probability of KEV within 180d", f"{result['probability'] * 100:.1f}%")
-    mid.metric("Band", BAND_LABEL.get(result["band"], result["band"]))
+    mid.metric("KEV likelihood", short.get(result["band"], result["band"]))
     right.metric("Days since publish",
                  result["days_since_publish"] if result["days_since_publish"] is not None else "—")
 
+    st.caption(BAND_MEANING.get(result["band"], ""))
     st.markdown(f"**Verdict:** {result['verdict']}")
-    if not result["in_window"]:
-        st.warning(
-            "This CVE is outside the 180-day prediction window. The score is shown "
-            "for reference only; the model was not trained to rank CVEs this old."
-        )
-    if result["provisional"]:
-        st.info("NVD enrichment is incomplete for this CVE (no CVSS yet). "
-                "The score is provisional.")
+    if cvss is not None and severity:
+        st.markdown(f"**Severity:** CVSS {cvss:.1f} — {severity.title()} "
+                    f"*(separate from KEV likelihood)*")
+
+    for warning in result.get("warnings", []):
+        if warning["code"] == "high_severity_low_kev":
+            st.warning(warning["message"])
+        elif warning["code"] in ("no_cpe", "no_cvss"):
+            st.info(warning["message"])
+        elif warning["code"] == "out_of_window":
+            st.warning(warning["message"])
+
+    st.caption(f"Data completeness: **{result.get('data_completeness', '—')}** · "
+               f"score confidence: **{result.get('confidence', '—')}**")
 
     reasons = pd.DataFrame(result["reasons"])
     if len(reasons):
@@ -197,6 +213,9 @@ def tab_rank(scorer: Scorer) -> None:
             "cve_id": r["cve_id"],
             "probability": round(r["probability"], 4),
             "band": BAND_LABEL.get(r["band"], r["band"]),
+            "cvss": r.get("cvss_base"),
+            "severity": (r.get("severity") or "—").title(),
+            "confidence": r.get("confidence", "—"),
             "in_window": r["in_window"],
             "days_since_publish": r["days_since_publish"],
             "verdict": r["verdict"],
@@ -218,9 +237,9 @@ def tab_live() -> None:
         st.info("No scored feed yet.")
         st.code("python scripts/update_cves.py --lookback-days 7", language="powershell")
         st.caption(
-            "Scheduled options: GitHub Actions every 6 hours "
-            "(`.github/workflows/update_cves.yml`) or Windows Task Scheduler "
-            "(`scripts/register_task.ps1`)."
+            "Scheduled by GitHub Actions every 6 hours "
+            "(`.github/workflows/update_cves.yml`). The workflow only runs once "
+            "the repository is pushed."
         )
         return
 
@@ -263,15 +282,45 @@ def tab_live() -> None:
     view = view.copy()
     if "cve_id" in view:
         view["nvd"] = "https://nvd.nist.gov/vuln/detail/" + view["cve_id"].astype(str)
+
+    # Recompute display fields instead of trusting stored verdicts: the ledger
+    # keeps first-prediction text forever, and old rows used the misleading
+    # "Low risk" label for low KEV probability.
+    view["kev_band"] = (view["band"].map(BAND_LABEL).fillna(view["band"])
+                        if "band" in view else "")
+    if "cvss_base" in view:
+        view["severity"] = view["cvss_base"].apply(severity_from_cvss)
+    else:
+        view["severity"] = None
+    view["severity"] = view["severity"].fillna("—").astype(str).str.title()
+
+    def review_flag(row) -> str:
+        severity = str(row.get("severity", "")).lower()
+        if row.get("band") == "green" and severity in ("high", "critical"):
+            return "⚠️ high severity / low KEV"
+        try:
+            no_cpe = int(row.get("cpe_count") or 0) == 0
+        except (TypeError, ValueError):
+            no_cpe = True
+        return "low confidence (no CPE)" if no_cpe else ""
+
+    view["review_flag"] = view.apply(review_flag, axis=1)
+
     keep = [c for c in (
-        "cve_id", "probability", "band", "epss", "epss_percentile", "vendor",
-        "product", "published", "days_since_publish", "provisional",
-        "verdict", "first_scored_at", "scored_at", "nvd") if c in view]
+        "cve_id", "probability", "kev_band", "cvss_base", "severity",
+        "review_flag", "epss", "epss_percentile", "vendor", "product",
+        "published", "days_since_publish", "provisional", "first_scored_at",
+        "scored_at", "nvd") if c in view]
     view = view[keep]
     st.dataframe(
         view, use_container_width=True, hide_index=True,
         column_config={
-            "probability": st.column_config.NumberColumn(format="%.4f"),
+            "probability": st.column_config.NumberColumn(
+                "KEV prob.", format="%.4f"),
+            "kev_band": "KEV band",
+            "cvss_base": st.column_config.NumberColumn("CVSS", format="%.1f"),
+            "severity": "Severity",
+            "review_flag": "Review flag",
             "epss": st.column_config.NumberColumn(format="%.4f"),
             "epss_percentile": st.column_config.NumberColumn(format="%.2f"),
             "nvd": st.column_config.LinkColumn(display_text="NVD"),
@@ -373,6 +422,17 @@ def tab_about() -> None:
         """
 **Question:** will this CVE be added to CISA KEV within **180 days** of publication?
 
+**Severity is not the target.** CVSS measures how bad a vulnerability could be.
+This model measures how likely it is to be *exploited in the wild*. They often
+disagree: many CVSS 9.8 CVEs are never exploited, and some CVSS 7.x CVEs are.
+The bands therefore say **high / elevated / low KEV likelihood**, not
+"high / low risk". A critical-severity CVE in the green band gets a manual-review
+flag instead of being called harmless.
+
+**Data completeness.** Newly published CVEs often have no CPE, vendor, or CWE yet.
+Those fields are strong model inputs, so a score with missing enrichment is
+marked **low confidence** and should be re-checked after NVD catches up.
+
 **Label design.** Fixed horizon, not "in KEV today". Every CVE is judged over the
 same window, so the model cannot learn "old = risky". Cohort starts 2022-01-01
 because KEV only exists from Nov 2021 (left-truncation). A CVE needs 180 + 30 days
@@ -392,8 +452,8 @@ of follow-up before it can be called a negative (KEV reporting lag).
   reported alongside.
 - KEV is curated and skews toward popular vendors; per-vendor slices and a
   no-vendor ablation quantify that bias.
-- Recent CVEs may be unenriched (no CVSS/CPE). They are flagged *provisional*,
-  not dropped.
+- Recent CVEs may be unenriched (no CVSS/CPE/vendor). They are kept, flagged
+  *provisional* or *low confidence*, and re-scored as NVD enrichment arrives.
 - Scores are only meaningful inside the 180-day window after publication.
         """
     )
@@ -429,9 +489,9 @@ def main() -> None:
         st.write(f"PR-AUC: `{scorer.meta.get('metrics', {}).get('pr_auc', float('nan')):.3f}`")
         st.write(f"Features: `{scorer.meta.get('n_features', '—')}`")
         st.divider()
-        st.write("**Decision bands** (chosen on validation)")
-        st.write(f"🔴 Fix first ≥ `{scorer.bands['red']:.3f}`")
-        st.write(f"🟠 Monitor ≥ `{scorer.bands['amber']:.3f}`")
+        st.write("**KEV-likelihood bands** (chosen on validation)")
+        st.write(f"🔴 High KEV likelihood ≥ `{scorer.bands['red']:.3f}`")
+        st.write(f"🟠 Elevated KEV likelihood ≥ `{scorer.bands['amber']:.3f}`")
         if scorer.bands.get("method") == "quantile_fallback":
             st.caption("Precision targets were not separable on validation; "
                        "bands are capacity-based (top 1% / top 5%).")
