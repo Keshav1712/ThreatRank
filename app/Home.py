@@ -32,7 +32,7 @@ from src.predict import (  # noqa: E402
     severity_from_cvss,
 )
 
-st.set_page_config(page_title="Exploit Prediction", layout="wide",
+st.set_page_config(page_title="ThreatRank", layout="wide",
                    initial_sidebar_state="collapsed")
 
 # Streamlit Cloud exposes secrets through st.secrets, not environment
@@ -58,6 +58,7 @@ BASE_CSS = """
 [data-testid="stToolbar"],
 [data-testid="stDecoration"],
 [data-testid="stStatusWidget"],
+[data-testid="stHeaderActionElements"],
 #MainMenu,
 footer { display: none !important; }
 
@@ -584,7 +585,7 @@ def main() -> None:
 
     title_col, theme_col = st.columns([5, 2])
     with title_col:
-        st.title("Exploit Prediction & Patch Prioritization")
+        st.title("ThreatRank")
         st.caption("CVE → probability of CISA KEV entry within 180 days of publication")
     with theme_col:
         st.toggle("Light mode", value=light_mode, key="light_mode",

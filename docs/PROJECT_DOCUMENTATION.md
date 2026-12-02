@@ -1,4 +1,6 @@
-# Exploit Prediction & Patch Prioritization
+# ThreatRank
+
+**CVE exploit prediction & patch prioritization**
 
 ## Complete Project Documentation
 

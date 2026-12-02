@@ -1,2 +1,2 @@
-"""Exploit Prediction & Patch Prioritization."""
+"""ThreatRank - CVE exploit prediction and patch prioritization."""
 __all__ = ["config"]

@@ -1,4 +1,4 @@
-# Live CVE pipeline — operations guide
+# ThreatRank live CVE pipeline — operations guide
 
 This document describes the part of the project that runs **after** the model is
 trained: how new CVEs are acquired, scored, stored, scheduled, and reconciled

@@ -106,7 +106,7 @@ def main() -> None:
     )
     html = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Exploit Prediction &amp; Patch Prioritization - Project Documentation</title>
+<title>ThreatRank - Project Documentation</title>
 <style>{CSS}</style></head>
 <body>{html_body}</body></html>"""
     HTML_PATH.write_text(html, encoding="utf-8")

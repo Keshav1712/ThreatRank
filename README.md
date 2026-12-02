@@ -1,4 +1,4 @@
-# Exploit Prediction & Patch Prioritization
+# ThreatRank
 
 **Predict which newly published CVEs will be exploited in the wild — before the
 exploitation is public.**

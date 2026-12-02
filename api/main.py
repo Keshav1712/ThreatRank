@@ -1,4 +1,4 @@
-"""FastAPI backend for the exploit-prediction dashboard.
+"""FastAPI backend for the ThreatRank dashboard.
 
 Run:  uvicorn api.main:app --reload --port 8000
 
@@ -33,7 +33,7 @@ from src.live import (  # noqa: E402
 from src.lookup import get_cve  # noqa: E402
 from src.predict import BAND_LABELS, Scorer, verdict_for  # noqa: E402
 
-app = FastAPI(title="Exploit Prediction API", version="1.1")
+app = FastAPI(title="ThreatRank API", version="1.1")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in
