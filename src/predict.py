@@ -18,13 +18,13 @@ from .train import Calibrators, apply_bands
 
 OUT_OF_WINDOW = "Outside prediction window — not a supported use case for this model"
 
-# Band labels deliberately describe *KEV likelihood*, not severity.  A CVSS 9.8
+# Band labels deliberately describe KEV probability, not severity.  A CVSS 9.8
 # CVE can have a low KEV probability; calling that "low risk" conflates two
 # different questions and is the single most misleading thing the UI can say.
 BAND_LABELS = {
-    "red": "High KEV likelihood",
-    "amber": "Elevated KEV likelihood",
-    "green": "Low KEV likelihood",
+    "red": "High KEV probability",
+    "amber": "Elevated KEV probability",
+    "green": "Low KEV probability",
     "out_of_window": "Out of window",
 }
 BAND_MEANINGS = {
@@ -40,9 +40,9 @@ def verdict_for(band: str, provisional: bool = False) -> str:
     if band == "out_of_window":
         return OUT_OF_WINDOW
     verdict = {
-        "red": "High KEV likelihood — fix first",
-        "amber": "Elevated KEV likelihood — monitor",
-        "green": "Low KEV likelihood — not a severity rating",
+        "red": "High KEV probability — fix first",
+        "amber": "Elevated KEV probability — monitor",
+        "green": "Low KEV probability — not a severity rating",
     }.get(band, str(band))
     if provisional:
         verdict += " (provisional — no CVSS yet)"
@@ -187,7 +187,7 @@ class Scorer:
             warnings.append({
                 "code": "high_severity_low_kev",
                 "message": (f"CVSS {cvss:.1f} {severity} severity, but low modeled "
-                            "KEV likelihood. This model predicts exploitation, not "
+                            "KEV probability. This model predicts exploitation, not "
                             "severity — review manually if you run this product."),
             })
         if cpe_count == 0 and in_window:

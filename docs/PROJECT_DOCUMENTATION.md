@@ -453,9 +453,9 @@ Bands are chosen on validation, never on test.
 
 | Band | Threshold | Meaning |
 |---|---|---|
-| Red | >= 0.0599 | High KEV likelihood — fix first |
-| Amber | >= 0.0115 | Elevated KEV likelihood — monitor |
-| Green | < 0.0115 | Low KEV likelihood — not a severity rating |
+| Red | >= 0.0599 | High KEV probability — fix first |
+| Amber | >= 0.0115 | Elevated KEV probability — monitor |
+| Green | < 0.0115 | Low KEV probability — not a severity rating |
 
 Method: **quantile fallback**, because the requested precision targets
 (red 0.80, amber 0.50) were not attainable on validation. The bands therefore
@@ -465,7 +465,7 @@ precision. Achieved red-band test performance: precision 0.0798, recall 0.3333,
 
 This is disclosed in the dashboard sidebar and in the results.
 
-Bands describe **KEV likelihood, not severity**. A CVSS 9.8 CVE can legitimately
+Bands describe **KEV probability, not severity**. A CVSS 9.8 CVE can legitimately
 sit in the green band; the dashboard therefore shows CVSS severity separately
 and flags the combination "high/critical severity + green band" for manual
 review. Missing CPE, vendor, or CWE also lowers the displayed confidence label,

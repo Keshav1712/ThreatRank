@@ -1,4 +1,4 @@
-"""Display-layer tests: KEV likelihood must not be presented as severity."""
+"""Display-layer tests: KEV probability must not be presented as severity."""
 from __future__ import annotations
 
 from src.predict import Scorer, severity_from_cvss, verdict_for
@@ -15,9 +15,9 @@ def test_severity_thresholds():
     assert severity_from_cvss(float("nan")) is None
 
 
-def test_green_band_is_kev_likelihood_not_risk():
+def test_green_band_is_kev_probability_not_risk():
     verdict = verdict_for("green")
-    assert "KEV likelihood" in verdict
+    assert "KEV probability" in verdict
     assert "Low risk" not in verdict
     assert "severity rating" in verdict
 
@@ -35,7 +35,7 @@ def test_critical_green_row_gets_manual_review_flag():
     assert "no_cpe" in codes
     assert assessment["severity"] == "critical"
     assert assessment["confidence"] == "low"
-    assert assessment["band_label"] == "Low KEV likelihood"
+    assert assessment["band_label"] == "Low KEV probability"
 
 
 def test_complete_record_has_no_warning():

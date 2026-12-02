@@ -25,9 +25,15 @@ from src.live import (  # noqa: E402
     read_jsonl,
 )
 from src.lookup import get_cve, load_dataset  # noqa: E402
-from src.predict import BAND_MEANINGS, Scorer, severity_from_cvss  # noqa: E402
+from src.predict import (  # noqa: E402
+    BAND_LABELS,
+    BAND_MEANINGS,
+    Scorer,
+    severity_from_cvss,
+)
 
-st.set_page_config(page_title="Exploit Prediction", page_icon="🛡️", layout="wide")
+st.set_page_config(page_title="Exploit Prediction", layout="wide",
+                   initial_sidebar_state="collapsed")
 
 # Streamlit Cloud exposes secrets through st.secrets, not environment
 # variables. Bridge the optional NVD key so src.lookup can see it.
@@ -40,14 +46,128 @@ try:
 except Exception:  # malformed secrets file; live lookup still works
     pass
 
-BAND_EMOJI = {"red": "🔴", "amber": "🟠", "green": "🟢", "out_of_window": "⚪"}
-# These describe KEV likelihood, not severity.  A CVSS 9.8 CVE can sit in the
-# green band; the UI must say "low KEV likelihood", never "low risk".
-BAND_LABEL = {"red": "High KEV likelihood", "amber": "Elevated KEV likelihood",
-              "green": "Low KEV likelihood", "out_of_window": "Out of window"}
+# These describe KEV probability, not severity.  A CVSS 9.8 CVE can sit in the
+# green band; the UI must say "low KEV probability", never "low risk".
+BAND_LABEL = BAND_LABELS
 BAND_MEANING = BAND_MEANINGS
-SEVERITY_ICON = {"critical": "🔴", "high": "🟠", "medium": "🟡",
-                 "low": "🟢", "none": "⚪"}
+BAND_SHORT = {"red": "High", "amber": "Elevated", "green": "Low",
+              "out_of_window": "Out"}
+
+BASE_CSS = """
+<style>
+[data-testid="stToolbar"],
+[data-testid="stDecoration"],
+[data-testid="stStatusWidget"],
+#MainMenu,
+footer { display: none !important; }
+
+[data-testid="stAppViewBlockContainer"] {
+  max-width: 1180px;
+  padding-top: 2.2rem;
+}
+h1 { font-size: 2rem !important; font-weight: 650 !important;
+     letter-spacing: -0.02em; }
+h2 { font-size: 1.35rem !important; font-weight: 600 !important; }
+h3 { font-size: 1.1rem !important; font-weight: 600 !important; }
+[data-testid="stMetricValue"] { font-size: 1.75rem !important; }
+
+.band { font-weight: 600; }
+.band-red { color: #ef4444; }
+.band-amber { color: #f59e0b; }
+.band-green { color: #22c55e; }
+.band-out_of_window { color: #9ca3af; }
+</style>
+"""
+
+LIGHT_CSS = """
+<style>
+html, body, .stApp, [data-testid="stAppViewContainer"] {
+  background-color: #ffffff !important;
+  color: #1f2937 !important;
+}
+[data-testid="stHeader"] { background-color: rgba(255,255,255,0.92) !important; }
+[data-testid="stSidebar"] {
+  background-color: #f8fafc !important;
+  border-right: 1px solid #e5e7eb !important;
+}
+[data-testid="stSidebar"] * { color: #1f2937 !important; }
+h1, h2, h3, h4, h5, h6 { color: #0f172a !important; }
+p, span, label, li { color: #1f2937; }
+[data-testid="stCaptionContainer"], .stCaption { color: #6b7280 !important; }
+[data-testid="stMetricValue"] { color: #0f172a !important; }
+[data-testid="stMetricLabel"] { color: #6b7280 !important; }
+a { color: #1d4ed8 !important; }
+
+.stButton > button,
+[data-testid="stDownloadButton"] > button {
+  background-color: #111827 !important;
+  color: #ffffff !important;
+  border: 1px solid #111827 !important;
+  border-radius: 8px !important;
+}
+.stButton > button *,
+[data-testid="stDownloadButton"] > button * { color: #ffffff !important; }
+.stButton > button[kind="primary"] {
+  background-color: #e5484d !important;
+  border-color: #e5484d !important;
+}
+.stButton > button[kind="primary"]:hover {
+  background-color: #cf3d42 !important;
+  border-color: #cf3d42 !important;
+}
+.stButton > button:hover,
+[data-testid="stDownloadButton"] > button:hover {
+  background-color: #1f2937 !important;
+  border-color: #1f2937 !important;
+}
+input::placeholder, textarea::placeholder { color: #9ca3af !important; }
+
+input, textarea,
+[data-baseweb="input"], [data-baseweb="textarea"],
+[data-baseweb="select"] > div {
+  background-color: #ffffff !important;
+  color: #111827 !important;
+  border-color: #d1d5db !important;
+}
+[data-baseweb="tag"] {
+  background-color: #e5e7eb !important;
+  color: #111827 !important;
+}
+[data-baseweb="tab"] { color: #6b7280 !important; }
+[data-baseweb="tab"][aria-selected="true"] { color: #111827 !important; }
+
+[data-testid="stExpander"] {
+  background-color: #ffffff !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 8px !important;
+}
+[data-testid="stExpander"] summary { color: #111827 !important; }
+[data-testid="stAlert"] {
+  background-color: #f3f4f6 !important;
+  color: #111827 !important;
+  border: 1px solid #e5e7eb !important;
+}
+[data-testid="stAlert"] * { color: #111827 !important; }
+code, pre { background-color: #f3f4f6 !important; color: #111827 !important; }
+[data-testid="stFileUploader"] section {
+  background-color: #f9fafb !important;
+  border-color: #d1d5db !important;
+}
+hr { border-color: #e5e7eb !important; }
+
+/* The data grid is a canvas; invert it to match the light shell. */
+[data-testid="stDataFrame"] { filter: invert(1) hue-rotate(180deg); }
+
+.band-red { color: #dc2626 !important; }
+.band-amber { color: #b45309 !important; }
+.band-green { color: #15803d !important; }
+.band-out_of_window { color: #6b7280 !important; }
+</style>
+"""
+
+
+def inject_theme(light: bool) -> None:
+    st.markdown(BASE_CSS + (LIGHT_CSS if light else ""), unsafe_allow_html=True)
 
 
 @st.cache_resource(show_spinner="Loading model...")
@@ -118,25 +238,24 @@ def dataset_overview() -> dict | None:
 
 
 def band_chip(band: str) -> str:
-    return f"{BAND_EMOJI.get(band, '')} **{BAND_LABEL.get(band, band)}**"
+    label = BAND_LABEL.get(band, band)
+    return f'<span class="band band-{band}">{label}</span>'
 
 
 def render_result(result: dict) -> None:
     severity = result.get("severity")
     cvss = result.get("cvss_base")
-    short = {"red": "High", "amber": "Elevated", "green": "Low",
-             "out_of_window": "Out of window"}
     left, mid, right = st.columns(3)
-    left.metric("Probability of KEV within 180d", f"{result['probability'] * 100:.1f}%")
-    mid.metric("KEV likelihood", short.get(result["band"], result["band"]))
-    right.metric("Days since publish",
+    left.metric("KEV probability", f"{result['probability'] * 100:.1f}%")
+    mid.metric("Band", BAND_SHORT.get(result["band"], result["band"]))
+    right.metric("Days old",
                  result["days_since_publish"] if result["days_since_publish"] is not None else "—")
 
     st.caption(BAND_MEANING.get(result["band"], ""))
     st.markdown(f"**Verdict:** {result['verdict']}")
     if cvss is not None and severity:
         st.markdown(f"**Severity:** CVSS {cvss:.1f} — {severity.title()} "
-                    f"*(separate from KEV likelihood)*")
+                    f"*(separate from KEV probability)*")
 
     for warning in result.get("warnings", []):
         if warning["code"] == "high_severity_low_kev":
@@ -160,9 +279,8 @@ def render_result(result: dict) -> None:
 
 def tab_search(scorer: Scorer) -> None:
     st.subheader("Score a CVE")
-    col1, col2 = st.columns([2, 1])
-    cve_id = col1.text_input("CVE ID", placeholder="CVE-2024-3400").strip().upper()
-    allow_live = col2.checkbox("Allow live NVD lookup", value=True)
+    cve_id = st.text_input("CVE ID", placeholder="CVE-2024-3400").strip().upper()
+    allow_live = st.checkbox("Allow live NVD lookup", value=True)
 
     if st.button("Score", type="primary") and cve_id:
         with st.spinner("Looking up and scoring..."):
@@ -171,7 +289,8 @@ def tab_search(scorer: Scorer) -> None:
             st.error(f"{cve_id} was not found locally or on NVD.")
             return
         result = scorer.score_record(record)
-        st.markdown(f"### {cve_id} — {band_chip(result['band'])}")
+        st.markdown(f"### {cve_id} — {band_chip(result['band'])}",
+                    unsafe_allow_html=True)
         render_result(result)
         with st.expander("CVE record used for scoring"):
             show = {k: record.get(k) for k in
@@ -253,13 +372,13 @@ def tab_live() -> None:
     counts = df["band"].value_counts() if "band" in df else pd.Series(dtype=int)
     cols = st.columns(4)
     for col, band in zip(cols, ["red", "amber", "green", "out_of_window"]):
-        col.metric(BAND_LABEL[band], int(counts.get(band, 0)))
+        col.metric(BAND_SHORT[band], int(counts.get(band, 0)))
 
-    c1, c2, c3 = st.columns([1, 2, 1])
-    bands = c1.multiselect("Band", ["red", "amber", "green", "out_of_window"],
+    bands = st.multiselect("Band", ["red", "amber", "green", "out_of_window"],
                            default=["red", "amber"])
-    query = c2.text_input("Filter CVE / vendor / product", "")
-    min_prob = c3.slider("Min probability", 0.0, 1.0, 0.0, 0.01)
+    c1, c2 = st.columns([2, 1])
+    query = c1.text_input("Filter CVE / vendor / product", "")
+    min_prob = c2.slider("Min probability", 0.0, 1.0, 0.0, 0.01)
 
     view = df.copy()
     if bands and "band" in view:
@@ -286,7 +405,7 @@ def tab_live() -> None:
     # Recompute display fields instead of trusting stored verdicts: the ledger
     # keeps first-prediction text forever, and old rows used the misleading
     # "Low risk" label for low KEV probability.
-    view["kev_band"] = (view["band"].map(BAND_LABEL).fillna(view["band"])
+    view["kev_band"] = (view["band"].map(BAND_SHORT).fillna(view["band"])
                         if "band" in view else "")
     if "cvss_base" in view:
         view["severity"] = view["cvss_base"].apply(severity_from_cvss)
@@ -425,7 +544,7 @@ def tab_about() -> None:
 **Severity is not the target.** CVSS measures how bad a vulnerability could be.
 This model measures how likely it is to be *exploited in the wild*. They often
 disagree: many CVSS 9.8 CVEs are never exploited, and some CVSS 7.x CVEs are.
-The bands therefore say **high / elevated / low KEV likelihood**, not
+The bands therefore say **high / elevated / low KEV probability**, not
 "high / low risk". A critical-severity CVE in the green band gets a manual-review
 flag instead of being called harmless.
 
@@ -460,8 +579,16 @@ of follow-up before it can be called a negative (KEV reporting lag).
 
 
 def main() -> None:
-    st.title("🛡️ Exploit Prediction & Patch Prioritization")
-    st.caption("CVE → probability of CISA KEV entry within 180 days of publication")
+    light_mode = bool(st.session_state.get("light_mode", False))
+    inject_theme(light_mode)
+
+    title_col, theme_col = st.columns([5, 2])
+    with title_col:
+        st.title("Exploit Prediction & Patch Prioritization")
+        st.caption("CVE → probability of CISA KEV entry within 180 days of publication")
+    with theme_col:
+        st.toggle("Light mode", value=light_mode, key="light_mode",
+                  help="Switch between dark and light appearance")
 
     try:
         scorer = load_scorer()
@@ -489,17 +616,13 @@ def main() -> None:
         st.write(f"PR-AUC: `{scorer.meta.get('metrics', {}).get('pr_auc', float('nan')):.3f}`")
         st.write(f"Features: `{scorer.meta.get('n_features', '—')}`")
         st.divider()
-        st.write("**KEV-likelihood bands** (chosen on validation)")
-        st.write(f"🔴 High KEV likelihood ≥ `{scorer.bands['red']:.3f}`")
-        st.write(f"🟠 Elevated KEV likelihood ≥ `{scorer.bands['amber']:.3f}`")
-        if scorer.bands.get("method") == "quantile_fallback":
-            st.caption("Precision targets were not separable on validation; "
-                       "bands are capacity-based (top 1% / top 5%).")
-        st.divider()
-        st.caption("Scores are static assessments at publication time; "
-                   "they are not re-scored as new exploit evidence arrives.")
+        st.write("**KEV-probability bands**")
+        st.markdown(f"{band_chip('red')} ≥ `{scorer.bands['red']:.3f}`",
+                    unsafe_allow_html=True)
+        st.markdown(f"{band_chip('amber')} ≥ `{scorer.bands['amber']:.3f}`",
+                    unsafe_allow_html=True)
 
-    tabs = st.tabs(["Search CVE", "Rank a list", "Live feed", "Analytics", "About"])
+    tabs = st.tabs(["Search", "Rank list", "Live feed", "Analytics", "About"])
     with tabs[0]:
         tab_search(scorer)
     with tabs[1]:

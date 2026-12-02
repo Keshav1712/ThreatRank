@@ -1183,17 +1183,17 @@ for Microsoft/Google. KEV curation bias partially explains this.</p>
 <tr>
 <td>Red</td>
 <td>&gt;= 0.0599</td>
-<td>High KEV likelihood — fix first</td>
+<td>High KEV probability — fix first</td>
 </tr>
 <tr>
 <td>Amber</td>
 <td>&gt;= 0.0115</td>
-<td>Elevated KEV likelihood — monitor</td>
+<td>Elevated KEV probability — monitor</td>
 </tr>
 <tr>
 <td>Green</td>
 <td>&lt; 0.0115</td>
-<td>Low KEV likelihood — not a severity rating</td>
+<td>Low KEV probability — not a severity rating</td>
 </tr>
 </tbody>
 </table>
@@ -1203,7 +1203,7 @@ represent capacity choices (roughly top 1% and top 5%) rather than guaranteed
 precision. Achieved red-band test performance: precision 0.0798, recall 0.3333,
 56 true positives, 646 false positives, 112 false negatives.</p>
 <p>This is disclosed in the dashboard sidebar and in the results.</p>
-<p>Bands describe <strong>KEV likelihood, not severity</strong>. A CVSS 9.8 CVE can legitimately
+<p>Bands describe <strong>KEV probability, not severity</strong>. A CVSS 9.8 CVE can legitimately
 sit in the green band; the dashboard therefore shows CVSS severity separately
 and flags the combination "high/critical severity + green band" for manual
 review. Missing CPE, vendor, or CWE also lowers the displayed confidence label,
