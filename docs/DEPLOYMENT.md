@@ -56,7 +56,8 @@ published.
    ```
 
 4. **Deploy**. First boot takes 1–2 minutes (`models/` load plus the parquet).
-5. Set the subdomain to `threatrank` → `https://threatrank.streamlit.app`.
+5. Under **Settings → General**, set the app URL to `threat-rank` →
+   `https://threat-rank.streamlit.app`.
 
 `packages.txt` installs `libgomp1` for LightGBM; no extra system packages are
 needed.
@@ -76,7 +77,7 @@ The `Dockerfile` already listens on `$PORT` and installs `libgomp1`.
 
    ```
    NVD_API_KEY=your-key
-   CORS_ORIGINS=https://threatrank.streamlit.app
+   CORS_ORIGINS=https://threat-rank.streamlit.app
    ```
 
 5. Health check path `/health`.
@@ -90,7 +91,7 @@ so in the README rather than calling the API "always-on".
 
 ```powershell
 fly launch --dockerfile Dockerfile --name threatrank-api
-fly secrets set NVD_API_KEY=your-key CORS_ORIGINS=https://threatrank.streamlit.app
+fly secrets set NVD_API_KEY=your-key CORS_ORIGINS=https://threat-rank.streamlit.app
 fly deploy
 ```
 
@@ -98,7 +99,7 @@ Keep one machine of at least 512 MB running to avoid cold starts.
 
 ## 5. Verify from another machine
 
-- `https://threatrank.streamlit.app` loads, Search returns a score, Live feed
+- `https://threat-rank.streamlit.app` loads, Search returns a score, Live feed
   shows rows, light mode is readable.
 - `https://<api-host>/health` returns `status: ok` and a non-zero
   `live_feed_count`.
