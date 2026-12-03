@@ -63,5 +63,7 @@ jobs:
             echo "No score changes"
           else
             git commit -m "chore: update CVE scores and outcomes [skip ci]"
+            # A human commit may land while the job runs; rebase before pushing.
+            git pull --rebase origin "${GITHUB_REF_NAME}"
             git push
           fi
