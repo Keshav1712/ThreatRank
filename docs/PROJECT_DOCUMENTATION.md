@@ -599,8 +599,6 @@ scripts/
   update_cves.py   scheduled job: ingest -> score -> reconcile -> report
   reconcile_prospective.py  KEV outcomes only
   report_prospective.py     rebuild reports/prospective.{json,md}
-  register_task.ps1         Windows Task Scheduler registration
-  run_update.ps1            logging wrapper used by the Windows task
   tune_quick.py    validation sweep for model configurations
   write_results.py render reports into RESULTS.md and README
   score_cve.py     CLI for a single CVE
@@ -610,7 +608,7 @@ app/Home.py        Streamlit dashboard
 data/scores/       predictions.jsonl, cve_scores.jsonl, reconciled.jsonl,
                    revisions.jsonl
 data/live/         state.json + re-downloadable caches
-tests/             40 tests
+tests/             44 tests
 models/            trained model, calibrators, feature builder, metadata
 reports/           metrics, ablations, plots, manifest, prospective report
 docs/              PROJECT_DOCUMENTATION.{md,html,pdf}, LIVE_PIPELINE.md
@@ -751,12 +749,11 @@ One row came from CVE.org's delta feed on publication day, before NVD enrichment
 
 ### 19.5 Schedules
 
-Both schedulers run the same CLI.
+GitHub Actions is the only scheduler; there is no local cron or Windows task.
 
 | Scheduler | File | Cadence |
 |---|---|---|
 | GitHub Actions | `.github/workflows/update_cves.yml` | every 6 hours (`0 */6 * * *`) plus manual dispatch |
-| Windows Task Scheduler | `scripts/register_task.ps1` → `run_update.ps1` | configurable, default 6 hours |
 
 GitHub Actions commits the ledgers, `data/live/state.json`, the run log, and the
 prospective report. It needs `permissions: contents: write` and, optionally, an
@@ -766,7 +763,7 @@ per 30 seconds).
 ### 19.6 Commands
 
 ```powershell
-# one cycle (what the schedulers run)
+# one cycle (what the scheduled job runs)
 python scripts/update_cves.py
 
 # first run / manual catch-up
@@ -778,9 +775,6 @@ python scripts/update_cves.py --backfill-days 120
 # reconcile/report without fetching
 python scripts/reconcile_prospective.py
 python scripts/report_prospective.py
-
-# local Windows scheduler
-powershell -ExecutionPolicy Bypass -File scripts/register_task.ps1 -RunNow
 ```
 
 Useful flags: `--no-epss`, `--no-reconcile`, `--no-refresh`, `--max-records`,
@@ -838,7 +832,7 @@ Pin a snapshot with `$env:SNAPSHOT_DATE="2026-11-30"`.
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
-**40 tests pass.** Coverage includes:
+**44 tests pass.** Coverage includes:
 
 - horizon math and label correctness,
 - cohort and Rejected filtering,
@@ -899,7 +893,6 @@ Design choices driven by the hardware:
 | Streamlit Community Cloud | **Not deployed** |
 | API container host (Render/Fly/Cloud Run) | **Not deployed** |
 | Scheduled job (GitHub Actions) | Workflow complete; runs once the repo is on GitHub |
-| Scheduled job (Windows Task Scheduler) | Script complete; registers with `register_task.ps1` |
 | Prospective ledger + reconciliation | Complete; outcomes mature over time |
 
 Deployment plan:

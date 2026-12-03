@@ -1364,8 +1364,6 @@ scripts/
   update_cves.py   scheduled job: ingest -&gt; score -&gt; reconcile -&gt; report
   reconcile_prospective.py  KEV outcomes only
   report_prospective.py     rebuild reports/prospective.{json,md}
-  register_task.ps1         Windows Task Scheduler registration
-  run_update.ps1            logging wrapper used by the Windows task
   tune_quick.py    validation sweep for model configurations
   write_results.py render reports into RESULTS.md and README
   score_cve.py     CLI for a single CVE
@@ -1375,7 +1373,7 @@ app/Home.py        Streamlit dashboard
 data/scores/       predictions.jsonl, cve_scores.jsonl, reconciled.jsonl,
                    revisions.jsonl
 data/live/         state.json + re-downloadable caches
-tests/             40 tests
+tests/             44 tests
 models/            trained model, calibrators, feature builder, metadata
 reports/           metrics, ablations, plots, manifest, prospective report
 docs/              PROJECT_DOCUMENTATION.{md,html,pdf}, LIVE_PIPELINE.md
@@ -1581,7 +1579,7 @@ metric. The bootstrap run on 2026-12-01 scored 3,887 CVEs: 1 was already a
 positive (KEV within 180 days), 13 were amber, 0 red, and 3,886 remain pending.
 One row came from CVE.org's delta feed on publication day, before NVD enrichment.</p>
 <h3 id="195-schedules">19.5 Schedules</h3>
-<p>Both schedulers run the same CLI.</p>
+<p>GitHub Actions is the only scheduler; there is no local cron or Windows task.</p>
 <table>
 <thead>
 <tr>
@@ -1596,11 +1594,6 @@ One row came from CVE.org's delta feed on publication day, before NVD enrichment
 <td><code>.github/workflows/update_cves.yml</code></td>
 <td>every 6 hours (<code>0 */6 * * *</code>) plus manual dispatch</td>
 </tr>
-<tr>
-<td>Windows Task Scheduler</td>
-<td><code>scripts/register_task.ps1</code> → <code>run_update.ps1</code></td>
-<td>configurable, default 6 hours</td>
-</tr>
 </tbody>
 </table>
 <p>GitHub Actions commits the ledgers, <code>data/live/state.json</code>, the run log, and the
@@ -1608,7 +1601,7 @@ prospective report. It needs <code>permissions: contents: write</code> and, opti
 <code>NVD_API_KEY</code> repository secret (strongly recommended: 50 instead of 5 requests
 per 30 seconds).</p>
 <h3 id="196-commands">19.6 Commands</h3>
-<pre><code class="language-powershell"># one cycle (what the schedulers run)
+<pre><code class="language-powershell"># one cycle (what the scheduled job runs)
 python scripts/update_cves.py
 
 # first run / manual catch-up
@@ -1620,9 +1613,6 @@ python scripts/update_cves.py --backfill-days 120
 # reconcile/report without fetching
 python scripts/reconcile_prospective.py
 python scripts/report_prospective.py
-
-# local Windows scheduler
-powershell -ExecutionPolicy Bypass -File scripts/register_task.ps1 -RunNow
 </code></pre>
 <p>Useful flags: <code>--no-epss</code>, <code>--no-reconcile</code>, <code>--no-refresh</code>, <code>--max-records</code>,
 <code>--max-refresh</code>, <code>--dry-run</code>.</p>
@@ -1668,7 +1658,7 @@ powershell -ExecutionPolicy Bypass -File scripts/register_task.ps1 -RunNow
 <h2 id="21-testing">21. Testing</h2>
 <pre><code class="language-powershell">.\.venv\Scripts\python.exe -m pytest tests -q
 </code></pre>
-<p><strong>40 tests pass.</strong> Coverage includes:</p>
+<p><strong>44 tests pass.</strong> Coverage includes:</p>
 <ul>
 <li>horizon math and label correctness,</li>
 <li>cohort and Rejected filtering,</li>
@@ -1780,10 +1770,6 @@ no CUDA, about 30 GB free disk.</p>
 <tr>
 <td>Scheduled job (GitHub Actions)</td>
 <td>Workflow complete; runs once the repo is on GitHub</td>
-</tr>
-<tr>
-<td>Scheduled job (Windows Task Scheduler)</td>
-<td>Script complete; registers with <code>register_task.ps1</code></td>
 </tr>
 <tr>
 <td>Prospective ledger + reconciliation</td>

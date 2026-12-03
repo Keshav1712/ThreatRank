@@ -4,6 +4,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .env
+.streamlit/secrets.toml
 *.log
 
 # Large / reproducible artefacts (rebuild with scripts/build_dataset.py)

@@ -143,6 +143,18 @@ input, textarea,
   border-radius: 8px !important;
 }
 [data-testid="stExpander"] summary { color: #111827 !important; }
+[data-testid="stExpander"] [data-testid="stExpanderDetails"] {
+  background-color: #ffffff !important;
+  color: #1f2937 !important;
+}
+[data-testid="stExpander"] [data-testid="stJson"] {
+  background-color: #f3f4f6 !important;
+  color: #111827 !important;
+}
+[data-testid="stExpander"] [data-testid="stJson"] * {
+  background-color: transparent !important;
+  color: #111827 !important;
+}
 [data-testid="stAlert"] {
   background-color: #f3f4f6 !important;
   color: #111827 !important;

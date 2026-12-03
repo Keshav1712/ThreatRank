@@ -165,21 +165,10 @@ Required repository setting:
 GitHub disables scheduled workflows after 60 days without repository activity.
 A manual run or any commit re-enables them.
 
-### Windows Task Scheduler
+### No local scheduler
 
-```powershell
-# register every 6 hours and run once now
-powershell -ExecutionPolicy Bypass -File scripts\register_task.ps1 -RunNow
-
-# every 2 hours
-powershell -ExecutionPolicy Bypass -File scripts\register_task.ps1 -IntervalHours 2
-
-# remove
-powershell -ExecutionPolicy Bypass -File scripts\register_task.ps1 -Unregister
-```
-
-`run_update.ps1` logs stdout/stderr to `reports/scheduler.log`. The task runs
-`powershell.exe -NoProfile -ExecutionPolicy Bypass -File run_update.ps1`.
+GitHub Actions is the only scheduled runner. Local execution is manual:
+`python scripts/update_cves.py` on demand.
 
 ---
 

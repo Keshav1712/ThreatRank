@@ -146,11 +146,10 @@ EPSS current ──────────────────────�
 * **Outcome reconciliation.** KEV is checked after each run. A CVE is a negative
   only after 180 days + the 30-day KEV buffer; before that it is `pending`, never
   silently counted as a negative.
-* **Schedules.** GitHub Actions every 6 hours, or Windows Task Scheduler via
-  `scripts/register_task.ps1`. Both call the same CLI.
+* **Schedules.** GitHub Actions every 6 hours; it runs the same CLI.
 
 ```powershell
-# one live cycle (also what the schedulers run)
+# one live cycle (also what the scheduled job runs)
 .\.venv\Scripts\python.exe scripts\update_cves.py
 
 # first run / manual catch-up
@@ -162,9 +161,6 @@ EPSS current ──────────────────────�
 # reconcile/report without fetching
 .\.venv\Scripts\python.exe scripts\reconcile_prospective.py
 .\.venv\Scripts\python.exe scripts\report_prospective.py
-
-# local Windows scheduler (every 6 hours)
-powershell -ExecutionPolicy Bypass -File scripts\register_task.ps1 -RunNow
 ```
 
 The bootstrap run covered CVEs published **2026-11-24 → 2026-12-01**: 3,887
@@ -201,8 +197,6 @@ scripts/
   update_cves.py   scheduled job: ingest -> score -> reconcile -> report
   reconcile_prospective.py  KEV outcomes only
   report_prospective.py     rebuild reports/prospective.{json,md}
-  register_task.ps1         Windows Task Scheduler registration
-  run_update.ps1            logging wrapper used by the Windows task
   score_cve.py     CLI for a single CVE
 api/main.py        FastAPI (/health, /score, /cve/{id}, /latest, /prospective,
                    /pipeline/status, /sources, /ranked)
@@ -210,7 +204,7 @@ app/Home.py        Streamlit dashboard
 data/scores/       predictions.jsonl, cve_scores.jsonl, reconciled.jsonl,
                    revisions.jsonl
 data/live/         state.json + re-downloadable caches
-tests/             40 tests covering labels, features, metrics, SHAP, live ledger
+tests/             44 tests covering labels, features, metrics, SHAP, live ledger
 .github/workflows/update_cves.yml
 ```
 
@@ -251,6 +245,8 @@ Score one CVE from the CLI:
 
 ## Deployment
 
+Step-by-step instructions: **`docs/DEPLOYMENT.md`**.
+
 * **Dashboard:** Streamlit Community Cloud, entry point `app/Home.py`. Commit
   `models/` so the app can load the frozen model without retraining.
 * **Scheduled scoring:** `.github/workflows/update_cves.yml` runs every 6 hours
@@ -258,12 +254,11 @@ Score one CVE from the CLI:
   cycle, and commits `data/scores/`, `data/live/state.json`, and the prospective
   report. It starts running once the repository is on GitHub. Add `NVD_API_KEY`
   as a repo secret to raise the NVD rate limit.
-* **Local scheduler:** `scripts/register_task.ps1` registers the same cycle with
-  Windows Task Scheduler (default every 6 hours), logging to
-  `reports/scheduler.log`.
 * **API:** any container host (Render/Fly/Cloud Run). The model is CPU-only and
   small; no GPU required. `/latest`, `/prospective`, and `/pipeline/status`
   serve the live ledger.
+* **No other scheduler.** GitHub Actions is the only scheduled runner; there is
+  no local cron or Task Scheduler job to keep alive.
 
 The public claim is deliberately narrow: *"scores refresh every 6 hours via a
 scheduled job"* — not "real-time" and not "always-on".
