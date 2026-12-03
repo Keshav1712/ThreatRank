@@ -1,0 +1,3 @@
+{"cve_id": "CVE-2026-132683", "at": "2026-12-03T16:40:40Z", "reason": "nvd_enrichment", "old_probability": 0.0005, "new_probability": 0.0008, "old_input_hash": "8b432ae3503965ca", "new_input_hash": "635249af92ce83e1"}
+{"cve_id": "CVE-2026-132685", "at": "2026-12-03T16:40:40Z", "reason": "nvd_enrichment", "old_probability": 0.001, "new_probability": 0.0014, "old_input_hash": "f809d7d6adb1a0d2", "new_input_hash": "dc2d4bf55e0340e4"}
+{"cve_id": "CVE-2026-132687", "at": "2026-12-03T16:40:40Z", "reason": "nvd_enrichment", "old_probability": 0.001, "new_probability": 0.0018, "old_input_hash": "fcd793836de45adf", "new_input_hash": "e2258ec8092a1cb4"}
