@@ -1,40 +1,40 @@
 {
-  "as_of": "2026-12-10",
+  "as_of": "2026-12-11",
   "horizon_days": 180,
   "maturity_buffer_days": 30,
-  "total_predictions": 12669,
-  "matured": 10,
-  "pending": 12659,
+  "total_predictions": 13283,
+  "matured": 14,
+  "pending": 13269,
   "status_counts": {
-    "positive": 10,
+    "positive": 14,
     "negative": 0,
-    "pending": 12659,
+    "pending": 13269,
     "unknown": 0
   },
   "pending_earliest_mature": "2027-06-22",
-  "pending_latest_mature": "2027-07-08",
+  "pending_latest_mature": "2027-07-09",
   "groups": {
     "all": {
-      "n": 10,
-      "positives": 10,
+      "n": 14,
+      "positives": 14,
       "prevalence": 1.0,
       "pr_auc": null,
       "roc_auc": null,
       "brier": null,
       "pr_auc_ci95": null,
       "epss_comparison": {
-        "n": 3,
+        "n": 4,
         "model": {
-          "n": 3,
-          "positives": 3,
+          "n": 4,
+          "positives": 4,
           "prevalence": 1.0,
           "pr_auc": null,
           "roc_auc": null,
           "brier": null
         },
         "epss": {
-          "n": 3,
-          "positives": 3,
+          "n": 4,
+          "positives": 4,
           "prevalence": 1.0,
           "pr_auc": null,
           "roc_auc": null,
@@ -43,26 +43,26 @@
       }
     },
     "live": {
-      "n": 10,
-      "positives": 10,
+      "n": 14,
+      "positives": 14,
       "prevalence": 1.0,
       "pr_auc": null,
       "roc_auc": null,
       "brier": null,
       "pr_auc_ci95": null,
       "epss_comparison": {
-        "n": 3,
+        "n": 4,
         "model": {
-          "n": 3,
-          "positives": 3,
+          "n": 4,
+          "positives": 4,
           "prevalence": 1.0,
           "pr_auc": null,
           "roc_auc": null,
           "brier": null
         },
         "epss": {
-          "n": 3,
-          "positives": 3,
+          "n": 4,
+          "positives": 4,
           "prevalence": 1.0,
           "pr_auc": null,
           "roc_auc": null,

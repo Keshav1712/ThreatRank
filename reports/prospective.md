@@ -1,35 +1,35 @@
 # Prospective outcome report
 
-As of **2026-12-10** · horizon **180 days** · KEV buffer **30 days**
+As of **2026-12-11** · horizon **180 days** · KEV buffer **30 days**
 
-Predictions in ledger: **12,669** · matured: **10** · pending: **12,659**
+Predictions in ledger: **13,283** · matured: **14** · pending: **13,269**
 
 ## Status
 
 | status | rows |
 |---|---:|
-| positive | 10 |
+| positive | 14 |
 | negative | 0 |
-| pending | 12,659 |
+| pending | 13,269 |
 | unknown | 0 |
 
-Next maturity: **2027-06-22** · last pending maturity: **2027-07-08**
+Next maturity: **2027-06-22** · last pending maturity: **2027-07-09**
 
 ## Matured outcomes
 
 | group | n | positives | prevalence | PR-AUC | 95% CI | Brier | P@10 | R@10 |
 |---|---:|---:|---:|---:|---|---:|---:|---:|
-| all | 10 | 10 | 1.0000 | — | — | — | — | — |
-| live | 10 | 10 | 1.0000 | — | — | — | — | — |
+| all | 14 | 14 | 1.0000 | — | — | — | — | — |
+| live | 14 | 14 | 1.0000 | — | — | — | — | — |
 
-### Model vs EPSS — all (paired rows, n=3)
+### Model vs EPSS — all (paired rows, n=4)
 
 | ranker | PR-AUC | Brier | P@10 |
 |---|---:|---:|---:|
 | LightGBM | — | — | — |
 | EPSS at prediction | — | — | — |
 
-### Model vs EPSS — live (paired rows, n=3)
+### Model vs EPSS — live (paired rows, n=4)
 
 | ranker | PR-AUC | Brier | P@10 |
 |---|---:|---:|---:|
