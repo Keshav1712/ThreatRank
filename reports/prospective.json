@@ -2,13 +2,13 @@
   "as_of": "2026-12-17",
   "horizon_days": 180,
   "maturity_buffer_days": 30,
-  "total_predictions": 16981,
+  "total_predictions": 17514,
   "matured": 20,
-  "pending": 16961,
+  "pending": 17494,
   "status_counts": {
     "positive": 20,
     "negative": 0,
-    "pending": 16961,
+    "pending": 17494,
     "unknown": 0
   },
   "pending_earliest_mature": "2027-06-22",
