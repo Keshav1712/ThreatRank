@@ -1,6 +1,6 @@
 # Prospective outcome report
 
-As of **2026-12-18** · horizon **180 days** · KEV buffer **30 days**
+As of **2026-12-19** · horizon **180 days** · KEV buffer **30 days**
 
 Predictions in ledger: **18,385** · matured: **31** · pending: **18,354**
 
