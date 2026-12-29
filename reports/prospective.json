@@ -2,21 +2,21 @@
   "as_of": "2026-12-29",
   "horizon_days": 180,
   "maturity_buffer_days": 30,
-  "total_predictions": 23681,
-  "matured": 40,
-  "pending": 23641,
+  "total_predictions": 24100,
+  "matured": 42,
+  "pending": 24058,
   "status_counts": {
-    "positive": 40,
+    "positive": 42,
     "negative": 0,
-    "pending": 23641,
+    "pending": 24058,
     "unknown": 0
   },
   "pending_earliest_mature": "2027-06-22",
   "pending_latest_mature": "2027-07-27",
   "groups": {
     "all": {
-      "n": 40,
-      "positives": 40,
+      "n": 42,
+      "positives": 42,
       "prevalence": 1.0,
       "pr_auc": null,
       "roc_auc": null,
@@ -43,8 +43,8 @@
       }
     },
     "live": {
-      "n": 40,
-      "positives": 40,
+      "n": 42,
+      "positives": 42,
       "prevalence": 1.0,
       "pr_auc": null,
       "roc_auc": null,
