@@ -1,9 +1,9 @@
 {
-  "last_pub_end": "2026-12-30T03:53:58Z",
-  "last_mod_end": "2026-12-30T03:53:58Z",
-  "last_run_at": "2026-12-30T03:53:58Z",
+  "last_pub_end": "2026-12-30T13:16:40Z",
+  "last_mod_end": "2026-12-30T13:16:40Z",
+  "last_run_at": "2026-12-30T13:16:40Z",
   "last_source": "nvd_api",
   "last_model_version": "2026-11-30-0a706c38",
-  "last_new_predictions": 109,
+  "last_new_predictions": 184,
   "last_status": "ok"
 }
