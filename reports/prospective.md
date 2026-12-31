@@ -2,15 +2,15 @@
 
 As of **2026-12-31** · horizon **180 days** · KEV buffer **30 days**
 
-Predictions in ledger: **24,991** · matured: **50** · pending: **24,941**
+Predictions in ledger: **25,141** · matured: **51** · pending: **25,090**
 
 ## Status
 
 | status | rows |
 |---|---:|
-| positive | 50 |
+| positive | 51 |
 | negative | 0 |
-| pending | 24,941 |
+| pending | 25,090 |
 | unknown | 0 |
 
 Next maturity: **2027-06-22** · last pending maturity: **2027-07-29**
@@ -19,8 +19,8 @@ Next maturity: **2027-06-22** · last pending maturity: **2027-07-29**
 
 | group | n | positives | prevalence | PR-AUC | 95% CI | Brier | P@10 | R@10 |
 |---|---:|---:|---:|---:|---|---:|---:|---:|
-| all | 50 | 50 | 1.0000 | — | — | — | — | — |
-| live | 50 | 50 | 1.0000 | — | — | — | — | — |
+| all | 51 | 51 | 1.0000 | — | — | — | — | — |
+| live | 51 | 51 | 1.0000 | — | — | — | — | — |
 
 ### Model vs EPSS — all (paired rows, n=8)
 
