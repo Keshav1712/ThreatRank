@@ -2,7 +2,7 @@
 
 As of **2026-12-31** · horizon **180 days** · KEV buffer **30 days**
 
-Predictions in ledger: **24,709** · matured: **50** · pending: **24,659**
+Predictions in ledger: **24,991** · matured: **50** · pending: **24,941**
 
 ## Status
 
@@ -10,7 +10,7 @@ Predictions in ledger: **24,709** · matured: **50** · pending: **24,659**
 |---|---:|
 | positive | 50 |
 | negative | 0 |
-| pending | 24,659 |
+| pending | 24,941 |
 | unknown | 0 |
 
 Next maturity: **2027-06-22** · last pending maturity: **2027-07-29**
